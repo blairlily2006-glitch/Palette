@@ -385,7 +385,7 @@
     $("#photoPlaceholder").hidden=false;
     image.src=state.photoUrl;event.target.value="";
   };
-  let samplingPointer=null;
+  let samplingPointer=null,samplingFrame=0,pendingSample=null;
   $("#photoPanel").onpointerdown=event=>{
     if(event.target.closest("button,.sample-readout")||!state.photoUrl||event.button!==0)return;
     samplingPointer=event.pointerId;event.currentTarget.setPointerCapture(event.pointerId);
@@ -394,11 +394,22 @@
   };
   $("#photoPanel").onpointermove=event=>{
     if(samplingPointer!==event.pointerId||!state.photoUrl)return;
-    const rect=event.currentTarget.getBoundingClientRect(),x=(event.clientX-rect.left)/rect.width,y=(event.clientY-rect.top)/rect.height;
-    sampleAt(Math.max(0,Math.min(1,x)),Math.max(0,Math.min(1,y)));
+    const rect=event.currentTarget.getBoundingClientRect();
+    pendingSample={x:Math.max(0,Math.min(1,(event.clientX-rect.left)/rect.width)),y:Math.max(0,Math.min(1,(event.clientY-rect.top)/rect.height))};
+    if(!samplingFrame)samplingFrame=requestAnimationFrame(()=>{
+      samplingFrame=0;
+      if(samplingPointer!==null&&pendingSample)sampleAt(pendingSample.x,pendingSample.y);
+      pendingSample=null;
+    });
   };
-  $("#photoPanel").onpointerup=event=>{if(samplingPointer===event.pointerId)samplingPointer=null};
-  $("#photoPanel").onpointercancel=event=>{if(samplingPointer===event.pointerId)samplingPointer=null};
+  const finishSampling=event=>{
+    if(samplingPointer!==event.pointerId)return;
+    if(samplingFrame){cancelAnimationFrame(samplingFrame);samplingFrame=0}
+    if(pendingSample&&state.photoUrl)sampleAt(pendingSample.x,pendingSample.y);
+    pendingSample=null;samplingPointer=null;
+  };
+  $("#photoPanel").onpointerup=finishSampling;
+  $("#photoPanel").onpointercancel=finishSampling;
   $("#photoPanel").onclick=event=>{
     if(event.target.closest("button,.sample-readout"))return;
     if(!state.photoUrl){$("#fileInput").click();return}
