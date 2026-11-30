@@ -34,7 +34,9 @@ jobs:
         run: |
           mkdir -p _site/assets
           cp index.html app.css icon.svg _site/
+          cp color-science.js photo-sampling.js pigment-card-scanner.js _site/
           cp assets/palette-mascot.png _site/assets/
+          cp -R assets/ocr/ _site/assets/ocr/
 
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v4

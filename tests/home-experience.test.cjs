@@ -6,6 +6,7 @@ const path = require("node:path");
 const root = path.resolve(__dirname, "..");
 const html = readFileSync(path.join(root, "index.html"), "utf8");
 const css = readFileSync(path.join(root, "app.css"), "utf8");
+const photoSampling = readFileSync(path.join(root, "photo-sampling.js"), "utf8");
 
 test("app uses a fixed 393 by 852 mobile canvas with no page scrolling", () => {
   assert.match(css, /#app\s*\{[^}]*width:\s*393px[^}]*height:\s*852px/s);
@@ -68,6 +69,16 @@ test("photo sampling, medium switching, saving, and pigment management remain wi
   assert.match(html, /#pigmentForm"\)\.onsubmit=/);
 });
 
+test("photo sampling uses the color-science modules and exposes Lab for the selected target", () => {
+  assert.match(html, /<script src="color-science\.js"><\/script>/);
+  assert.match(html, /<script src="photo-sampling\.js"><\/script>/);
+  assert.match(html, /PalettePhotoSampling\.sampleRegionMedian/);
+  assert.match(html, /state\.targetLab=lab\|\|PaletteColorScience\.srgbToLab/);
+  assert.match(photoSampling, /sourceProfile:\s*"unknown"/);
+  const samplerSetup = html.match(/function prepareSamplingCanvas\(\)\{([\s\S]*?)\n  \}/)?.[1] ?? "";
+  assert.doesNotMatch(samplerSetup, /drawImage/);
+});
+
 test("photo remains visible even when palette extraction fails", () => {
   assert.match(html, /image\.onload=async\(\)=>\{[\s\S]*?\$\("#photoPanel"\)\.classList\.add\("has-image"\)[\s\S]*?try\{[\s\S]*?extractPalette\(image\)[\s\S]*?finally\{setTimeout\(\(\)=>setLoading\(false\),250\)\}/);
   assert.match(css, /\.photo-panel\.has-image img\s*\{\s*display:\s*block/);
@@ -122,6 +133,31 @@ test("base and custom pigments can be removed and stay removed after reload", ()
   assert.match(html, /localStorage\.setItem\("shise-removedPigments",JSON\.stringify\(removedIds\)\)/);
   assert.match(html, /const pigments=all\(\)\.filter\(p=>!removedIds\.includes\(p\.id\)/);
   assert.match(html, /Object\.keys\(checked\)\.forEach\(medium=>checked\[medium\]=\(checked\[medium\]\|\|\[\]\)\.filter/);
+});
+
+test("searching an unavailable pigment offers one-tap add with the name prefilled", () => {
+  assert.ok(/id="missingPigmentName"/.test(html), "missing search names should be shown as text");
+  assert.ok(/addButton\.className="empty-add"/.test(html), "empty search results should offer an add action");
+  assert.ok(/name\.id="missingPigmentName";[\s\S]*?name\.textContent=searchText/.test(html), "search text should not be inserted as HTML");
+  assert.ok(/openPigmentForm\(\$\("#searchPigments"\)\.value\.trim\(\)\)/.test(html), "the plus button should carry the current search");
+  const addHandler = html.match(/\$\("#pigmentList"\)\.onclick=event=>\{([\s\S]*?)\n  \};/)?.[1] ?? "";
+  assert.match(addHandler, /closest\("\.empty-add"\)[\s\S]*?openPigmentForm\(\$\("#searchPigments"\)\.value\.trim\(\)\)/, "the empty-state action should prefill the search");
+});
+
+test("pigment list keeps add and remove actions under one click handler", () => {
+  const handlers = html.match(/\$\("#pigmentList"\)\.onclick=/g) ?? [];
+  assert.equal(handlers.length, 1, "later click handlers must not overwrite pigment removal");
+  const handler = html.match(/\$\("#pigmentList"\)\.onclick=event=>\{([\s\S]*?)\n  \};/)?.[1] ?? "";
+  assert.match(handler, /\.remove-pigment/);
+  assert.match(handler, /\.empty-add/);
+});
+
+test("custom pigments accept an exact hex value and keep it synced with the color picker", () => {
+  assert.ok(/id="newHex"[^>]*type="text"[^>]*pattern="#\?\[0-9a-fA-F\]\{6\}"/.test(html), "a validated hex input should be available");
+  assert.ok(/\$\("#newColor"\)\.oninput=.*\$\("#newHex"\)\.value/.test(html), "choosing a swatch should update the hex value");
+  assert.ok(/\$\("#newHex"\)\.oninput=\(\)=>\{[\s\S]*?\$\("#newColor"\)\.value=/.test(html), "typing a hex should update the swatch");
+  assert.ok(/const color=`#\$\{colorValue\.replace/.test(html), "the exact entered hex should be normalized");
+  assert.ok(/const pigment=\{id:`custom-\$\{Date\.now\(\)\}`,name,color,type:"自定义"/.test(html), "the normalized hex should be saved on the pigment");
 });
 
 test("brand, mascot asset, and Chinese line-breaking rule are preserved", () => {
