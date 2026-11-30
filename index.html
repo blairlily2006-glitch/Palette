@@ -50,7 +50,7 @@
         </div>
         <input id="fileInput" type="file" accept="image/*" hidden>
         <div class="medium-switch" id="mediumSwitch" role="group" aria-label="绘画媒介">
-          <button data-medium="水彩">水彩</button><button class="active" data-medium="丙烯">丙烯</button><button data-medium="油画">油画</button>
+          <button data-medium="水彩">水粉</button><button class="active" data-medium="丙烯">丙烯</button><button data-medium="油画">油画</button>
         </div>
         <section class="home-recipe recipe-panel" id="recipePanel">
           <div class="recipe-heading"><strong>颜料搭配比例</strong><small>混色估算 · 仅作试调参考</small></div>
@@ -69,7 +69,7 @@
         <button id="startColoring" type="button">选好了，上传照片</button>
       </section>
       <div class="medium-switch pigment-medium" id="pigmentMedium" role="group" aria-label="颜料媒介">
-        <button data-medium="水彩">水彩</button><button class="active" data-medium="丙烯">丙烯</button><button data-medium="油画">油画</button>
+        <button data-medium="水彩">水粉</button><button class="active" data-medium="丙烯">丙烯</button><button data-medium="油画">油画</button>
       </div>
       <div class="pigment-selection-tools">
         <button id="toggleAllPigments" type="button">一键全选</button>
@@ -214,8 +214,7 @@
   })));
   const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
   const read=(key,fallback)=>{try{return JSON.parse(localStorage.getItem(`shise-${key}`))??fallback}catch{return fallback}};
-  const hasPreviousUse=["shise-checkedByMedium","shise-custom","shise-saved"].some(key=>localStorage.getItem(key)!==null);
-  let onboardingComplete=read("onboardingComplete",false)||hasPreviousUse;
+  let onboardingComplete=read("onboarding-flow-v2-complete",false);
   const state={view:onboardingComplete?"home":"pigments",medium:"丙烯",target:"#B9D6B6",targetLab:PaletteColorScience.srgbToLab(PaletteColorScience.hexToRgb("#B9D6B6")),photoUrl:"",custom:[],feedback:0,sample:{x:.55,y:.48}};
   state.custom=read("custom",[]);
   let saved=read("saved",[]);
@@ -388,7 +387,7 @@
       $("#photoPanel").classList.add("has-image");
       $("#photoPlaceholder").hidden=true;
       sampleAt(state.sample.x,state.sample.y);
-      if(!onboardingComplete){localStorage.setItem("shise-onboardingComplete","true");onboardingComplete=true;updateFirstUseGuide()}
+      if(!onboardingComplete){localStorage.setItem("shise-onboarding-flow-v2-complete","true");onboardingComplete=true;updateFirstUseGuide()}
       navigate("home");
       try{applyTheme(await extractPalette(image))}
       catch{toast("照片已载入，暂时无法提取主色")}
