@@ -24,6 +24,13 @@ test("sampling and recipe remain together on the home screen", () => {
   assert.match(html, /setTimeout\(\(\)=>\$\("#splashScreen"\)\.classList\.add\("is-hidden"\),1800\)/);
 });
 
+test("home recipe remains reachable by scrolling on short mobile viewports", () => {
+  assert.match(css, /\.view\.active#view-home\s*\{[^}]*overflow-y:\s*auto/s);
+  assert.match(css, /\.home\s*\{[^}]*height:\s*auto[^}]*min-height:\s*100%/s);
+  assert.match(css, /\.home\s*\{[^}]*padding-bottom:\s*calc\([^}]*var\(--safe-bottom\)/s);
+  assert.match(css, /\.bottom-nav\s*\{[^}]*position:\s*absolute/s);
+});
+
 test("recipe is a four-item two-by-two grid and has no photo palette overlay", () => {
   assert.match(html, /id="recipeList"/);
   assert.match(css, /\.recipe-box\s*\{[^}]*grid-template-columns:\s*1fr\s+1fr/s);
