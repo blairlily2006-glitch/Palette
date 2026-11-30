@@ -98,7 +98,7 @@
             <span style="--swatch:#7897b0"></span><span style="--swatch:#9f83aa"></span><span style="--swatch:#b87586"></span>
           </div>
           <h3>把一整张色卡放进画面</h3>
-          <p>选择照片后框出色卡范围，自动读取斜切色块的颜色。</p>
+          <p>选择照片后框出色卡范围，自动识别色块颜色和名称。</p>
           <div class="scanner-source-actions">
             <button type="button" class="scanner-primary" id="scannerChoose">从相册选择</button>
             <button type="button" class="scanner-secondary" id="scannerTakePhoto">拍摄色卡</button>
@@ -124,6 +124,7 @@
             <label>列数 <input id="scannerColumns" type="number" min="1" max="20" value="7"></label>
             <label>色块位置
               <select id="scannerOrientation">
+                <option value="full" selected>完整色块（不限制位置）</option>
                 <option value="top-left">左上斜切</option><option value="top-right">右上斜切</option>
                 <option value="bottom-left">左下斜切</option><option value="bottom-right">右下斜切</option>
               </select>
@@ -508,24 +509,21 @@
     context.drawImage(scannerPhoto,width*cropRect.left,height*cropRect.top,canvas.width,canvas.height,0,0,canvas.width,canvas.height);
     return canvas;
   }
-  function scannerPrepareOcrCellCanvas(canvas,cell,orientation){
-    const left=Math.round(cell.x*canvas.width),top=Math.round(cell.y*canvas.height);
-    const width=Math.max(1,Math.round(cell.width*canvas.width)),height=Math.max(1,Math.round(cell.height*canvas.height));
-    const cellCanvas=document.createElement("canvas");
-    cellCanvas.width=width;cellCanvas.height=height;
-    const cellContext=cellCanvas.getContext("2d",{willReadFrequently:true});
-    if(!cellContext)throw new Error("当前浏览器无法处理识别图片");
-    cellContext.drawImage(canvas,left,top,width,height,0,0,width,height);
-    const pixels=cellContext.getImageData(0,0,width,height);
-    PalettePigmentCardScanner.maskColorWedges(pixels,[{row:0,column:0,x:0,y:0,width:1,height:1}],orientation);
-    const scale=Math.max(3,Math.min(6,Math.floor(480/Math.max(width,height))));
+  function scannerPrepareOcrCanvas(canvas,grid,orientation){
+    const scale=Math.min(3,2400/Math.max(canvas.width,canvas.height));
     const output=document.createElement("canvas");
-    output.width=width*scale;output.height=height*scale;
-    const context=output.getContext("2d");
-    if(!context)throw new Error("当前浏览器无法放大识别图片");
+    output.width=Math.max(1,Math.round(canvas.width*scale));
+    output.height=Math.max(1,Math.round(canvas.height*scale));
+    const context=output.getContext("2d",{willReadFrequently:true});
+    if(!context)throw new Error("当前浏览器无法处理识别图片");
     context.imageSmoothingEnabled=true;context.imageSmoothingQuality="high";
     context.filter="grayscale(1) contrast(1.5)";
-    context.drawImage(cellCanvas,0,0,output.width,output.height);
+    context.drawImage(canvas,0,0,output.width,output.height);
+    if(orientation!=="full"){
+      const pixels=context.getImageData(0,0,output.width,output.height);
+      PalettePigmentCardScanner.maskColorWedges(pixels,grid,orientation);
+      context.putImageData(pixels,0,0);
+    }
     return output;
   }
   function scannerRenderResults(cells,colors){
@@ -547,8 +545,9 @@
       const columns=Math.max(1,Math.min(20,Number($("#scannerColumns").value)||7));
       const grid=PalettePigmentCardScanner.createGrid({width:canvas.width,height:canvas.height,rows,columns});
       const pixels=canvas.getContext("2d",{willReadFrequently:true}).getImageData(0,0,canvas.width,canvas.height);
-      const colors=grid.map(cell=>{try{return PalettePigmentCardScanner.sampleDiagonalSwatch(pixels,cell,$("#scannerOrientation").value)}catch{return{hex:"#808080",confidence:0}}});
-      let ocrResults=[],ocrError="";
+      const orientation=$("#scannerOrientation").value;
+      const colors=grid.map(cell=>{try{return PalettePigmentCardScanner.sampleDiagonalSwatch(pixels,cell,orientation)}catch{return{hex:"#808080",confidence:0}}});
+      let cells=[],ocrError="";
       try{
         if(!window.Tesseract?.createWorker)throw new Error("本地 OCR 组件尚未载入");
         if(!scannerWorker){
@@ -560,21 +559,18 @@
             workerBlobURL:false
           });
         }
-        await scannerWorker.setParameters({tessedit_pageseg_mode:"7",preserve_interword_spaces:"1"});
-        for(let index=0;index<grid.length;index+=1){
-          scannerSetStatus(`正在识别色名 ${index+1}/${grid.length}`);
-          const ocrCanvas=scannerPrepareOcrCellCanvas(canvas,grid[index],$("#scannerOrientation").value);
-          const result=await scannerWorker.recognize(ocrCanvas);
-          ocrResults.push({
-            words:result.data.words||[],
-            dimensions:{width:ocrCanvas.width,height:ocrCanvas.height}
-          });
-        }
+        await scannerWorker.setParameters({tessedit_pageseg_mode:"11",preserve_interword_spaces:"1"});
+        scannerSetStatus("正在一次识别整张色卡，请保持页面打开…");
+        const ocrCanvas=scannerPrepareOcrCanvas(canvas,grid,orientation);
+        const result=await scannerWorker.recognize(ocrCanvas);
+        cells=PalettePigmentCardScanner.mapChartOcrToCells(
+          result.data.words||[],grid,{width:ocrCanvas.width,height:ocrCanvas.height}
+        );
       }catch(error){
         ocrError=error?.message||"本地文字识别失败";
         if(scannerWorker){try{await scannerWorker.terminate()}catch{}scannerWorker=null}
       }
-      const cells=PalettePigmentCardScanner.mapOcrResultsToCells(ocrResults,grid);
+      if(!cells.length)cells=grid.map(cell=>({row:cell.row,column:cell.column,name:"",confidence:0,needsReview:true}));
       scannerRenderResults(cells,colors);
       const namedCount=cells.filter(cell=>cell.name).length;
       scannerSetStatus(ocrError

@@ -30,8 +30,8 @@
     if (!Number.isInteger(width) || !Number.isInteger(height) || !data || data.length < width * height * 4) {
       throw new TypeError("A valid image data buffer is required");
     }
-    if (!["top-left", "top-right", "bottom-left", "bottom-right"].includes(orientation)) {
-      throw new RangeError("Unsupported diagonal orientation");
+    if (!["full", "top-left", "top-right", "bottom-left", "bottom-right"].includes(orientation)) {
+      throw new RangeError("Unsupported swatch orientation");
     }
     const left = Math.max(0, Math.min(width, Math.floor(cell.x * width)));
     const top = Math.max(0, Math.min(height, Math.floor(cell.y * height)));
@@ -44,7 +44,7 @@
       for (let x = left; x < right; x += 1) {
         const nx = (x - left + 0.5) / (right - left);
         const ny = (y - top + 0.5) / (bottom - top);
-        const inColorHalf = {
+        const inColorHalf = orientation === "full" || {
           "top-left": nx + ny < 0.72,
           "top-right": (1 - nx) + ny < 0.72,
           "bottom-left": nx + (1 - ny) < 0.72,
@@ -83,9 +83,10 @@
     if (!Number.isInteger(width) || !Number.isInteger(height) || !data || data.length < width * height * 4) {
       throw new TypeError("A valid image data buffer is required");
     }
-    if (!["top-left", "top-right", "bottom-left", "bottom-right"].includes(orientation)) {
-      throw new RangeError("Unsupported diagonal orientation");
+    if (!["full", "top-left", "top-right", "bottom-left", "bottom-right"].includes(orientation)) {
+      throw new RangeError("Unsupported swatch orientation");
     }
+    if (orientation === "full") return imageData;
     for (const cell of grid || []) {
       const left = Math.max(0, Math.min(width, Math.floor(cell.x * width)));
       const top = Math.max(0, Math.min(height, Math.floor(cell.y * height)));
@@ -166,6 +167,10 @@
     });
   }
 
+  function mapChartOcrToCells(words, grid, dimensions, threshold = 45) {
+    return normalizeOcrWords(words, grid, dimensions, threshold);
+  }
+
   function prepareBatch(entries, existing, selectedIds, duplicateMode = "review") {
     const selected = new Set(selectedIds || []);
     const existingNames = new Set((existing || []).map(item => String(item.name || "").trim().toLocaleLowerCase()));
@@ -196,7 +201,7 @@
     return { ready, duplicates, invalid };
   }
 
-  const api = { createGrid, sampleDiagonalSwatch, maskColorWedges, normalizeOcrWords, mapOcrResultsToCells, prepareBatch };
+  const api = { createGrid, sampleDiagonalSwatch, maskColorWedges, normalizeOcrWords, mapOcrResultsToCells, mapChartOcrToCells, prepareBatch };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   if (typeof window !== "undefined") window.PalettePigmentCardScanner = api;
 })();

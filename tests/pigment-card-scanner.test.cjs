@@ -6,6 +6,7 @@ const {
   maskColorWedges,
   normalizeOcrWords,
   mapOcrResultsToCells,
+  mapChartOcrToCells,
   prepareBatch,
 } = require("../pigment-card-scanner.js");
 
@@ -47,6 +48,14 @@ test("samples only the colored half of a diagonal swatch and returns a robust me
   assert.ok(result.confidence >= 0 && result.confidence <= 1);
 });
 
+test("samples a complete solid swatch without applying a diagonal mask", () => {
+  const pixels = imageData(10, 10, () => [45, 150, 90, 255]);
+  const result = sampleDiagonalSwatch(pixels, { x: 0, y: 0, width: 1, height: 1 }, "full");
+
+  assert.equal(result.hex, "#2D965A");
+  assert.equal(result.pixelCount, 100);
+});
+
 test("masks the paint half of each swatch before OCR while preserving the label half", () => {
   const pixels = imageData(10, 10, (x, y) => (
     x + y < 10 ? [20, 80, 140, 255] : [90, 90, 90, 255]
@@ -56,6 +65,15 @@ test("masks the paint half of each swatch before OCR while preserving the label 
   assert.deepEqual([...pixels.data.slice(0, 4)], [255, 255, 255, 255]);
   const labelOffset = (8 * 10 + 8) * 4;
   assert.deepEqual([...pixels.data.slice(labelOffset, labelOffset + 4)], [90, 90, 90, 255]);
+});
+
+test("does not mask complete swatches when labels may sit anywhere on the color", () => {
+  const pixels = imageData(10, 10, (x, y) => [x * 10, y * 10, 100, 255]);
+  const original = [...pixels.data];
+
+  maskColorWedges(pixels, [{ x: 0, y: 0, width: 1, height: 1 }], "full");
+
+  assert.deepEqual([...pixels.data], original);
 });
 
 test("maps OCR words into their grid cells and flags uncertain labels", () => {
@@ -101,6 +119,16 @@ test("maps isolated per-swatch OCR results directly to their matching cells", ()
   assert.deepEqual(cells.map(cell => cell.name), ["群青", "柠檬黄"]);
   assert.deepEqual(cells.map(cell => cell.needsReview), [false, false]);
   assert.deepEqual(cells.map(({ row, column }) => [row, column]), [[0, 0], [0, 1]]);
+});
+
+test("maps one whole-chart OCR pass back to each swatch cell", () => {
+  const grid = createGrid({ width: 700, height: 300, rows: 1, columns: 2 });
+  const cells = mapChartOcrToCells([
+    { text: "深红", confidence: 91, bbox: { x0: 25, y0: 30, x1: 90, y1: 60 } },
+    { text: "群青", confidence: 87, bbox: { x0: 380, y0: 230, x1: 445, y1: 260 } },
+  ], grid, { width: 700, height: 300 });
+
+  assert.deepEqual(cells.map(cell => cell.name), ["深红", "群青"]);
 });
 
 test("prepares only selected named colors and requires an explicit duplicate choice", () => {

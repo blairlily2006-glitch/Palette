@@ -47,19 +47,21 @@ test("scanner controls are wired to open, load, recognize, edit, import, and clo
   assert.match(html, /onpointermove=/);
 });
 
-test("OCR runs with same-origin vendored assets and has a manual-label fallback", () => {
+test("OCR uses one whole-chart pass, applies diagonal masking, and retains the manual fallback", () => {
   assert.match(html, /Tesseract\.createWorker/);
-  assert.match(html, /scannerPrepareOcrCellCanvas/);
+  assert.match(html, /scannerPrepareOcrCanvas/);
   assert.match(html, /maskColorWedges/);
   assert.match(html, /recognize\(ocrCanvas\)/);
-  assert.match(html, /mapOcrResultsToCells\(ocrResults,grid\)/);
-  assert.match(html, /tessedit_pageseg_mode:"7"/);
-  assert.match(html, /正在识别色名 \$\{index\+1\}\/\$\{grid\.length\}/);
+  assert.match(html, /mapChartOcrToCells/);
+  assert.match(html, /tessedit_pageseg_mode:"11"/);
+  assert.doesNotMatch(html, /for\(let index=0;index<grid\.length;index\+=1\)/);
   assert.match(html, /workerPath:asset\("assets\/ocr\/vendor\/worker\.min\.js"\)/);
   assert.match(html, /corePath:asset\("assets\/ocr\/vendor\/tesseract-core\.wasm\.js"\)/);
   assert.match(html, /langPath:asset\("assets\/ocr\/lang\/"\)/);
   assert.match(html, /手动填写名称/);
   assert.ok(html.includes("chi_sim+eng"));
+  assert.match(html, /option value="full" selected>完整色块/);
+  assert.match(html, /putImageData\(pixels,0,0\)/);
   assert.doesNotMatch(html, /https:\/\/(?:cdn\.jsdelivr\.net|unpkg\.com).*tesseract/i);
 });
 
