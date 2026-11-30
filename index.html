@@ -64,6 +64,10 @@
     </section>
     <section class="view" id="view-pigments" aria-label="我的颜料">
       <div class="page-head"><h1>我的颜料</h1><p>增加你的颜色</p></div>
+      <section class="first-use-guide" id="firstUseGuide" hidden aria-label="首次使用引导">
+        <div><strong>先选好你手边的颜料</strong><p>勾选已有颜色，配方会根据这些颜料计算。</p></div>
+        <button id="startColoring" type="button">选好了，上传照片</button>
+      </section>
       <div class="medium-switch pigment-medium" id="pigmentMedium" role="group" aria-label="颜料媒介">
         <button data-medium="水彩">水彩</button><button class="active" data-medium="丙烯">丙烯</button><button data-medium="油画">油画</button>
       </div>
@@ -210,7 +214,9 @@
   })));
   const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
   const read=(key,fallback)=>{try{return JSON.parse(localStorage.getItem(`shise-${key}`))??fallback}catch{return fallback}};
-  const state={view:"home",medium:"丙烯",target:"#B9D6B6",targetLab:PaletteColorScience.srgbToLab(PaletteColorScience.hexToRgb("#B9D6B6")),photoUrl:"",custom:[],feedback:0,sample:{x:.55,y:.48}};
+  const hasPreviousUse=["shise-checkedByMedium","shise-custom","shise-saved"].some(key=>localStorage.getItem(key)!==null);
+  let onboardingComplete=read("onboardingComplete",false)||hasPreviousUse;
+  const state={view:onboardingComplete?"home":"pigments",medium:"丙烯",target:"#B9D6B6",targetLab:PaletteColorScience.srgbToLab(PaletteColorScience.hexToRgb("#B9D6B6")),photoUrl:"",custom:[],feedback:0,sample:{x:.55,y:.48}};
   state.custom=read("custom",[]);
   let saved=read("saved",[]);
   let checked=read("checkedByMedium",{水彩:["ultra","ochre","sienna","alizarin"],丙烯:["ultra","lemon","sap"],油画:["ultra","ochre","sienna","white"]});
@@ -275,6 +281,10 @@
     $$(".bottom-nav button").forEach(node=>node.classList.toggle("active",node.dataset.view===view));
     if(view==="saved")renderSaved();
     if(view==="pigments")renderPigments();
+  }
+  function updateFirstUseGuide(){
+    const guide=$("#firstUseGuide");
+    if(guide)guide.hidden=onboardingComplete;
   }
   function renderPigments(){
     const searchText=$("#searchPigments").value.trim(),query=searchText.toLowerCase();
@@ -366,6 +376,7 @@
     $("#savedList").innerHTML=saved.length?saved.map(item=>`<article class="record-item"><i class="record-color" style="--c:${item.target}"></i><div><strong>${escapeHTML(item.name)}</strong><small>${escapeHTML(item.medium)} · ${item.recipe.map(p=>`${escapeHTML(p.name)} ${p.pct}%`).join(" · ")}</small></div><time>${escapeHTML(item.date)}</time></article>`).join(""):'<div class="saved-empty"><p>还没有配色方案</p><small>保存的配方将会保存到这里</small></div>';
   }
   $("#homeUpload").onclick=()=>$("#fileInput").click();$("#quickUpload").onclick=()=>$("#fileInput").click();
+  $("#startColoring").onclick=()=>{navigate("home");$("#fileInput").click()};
   $("#fileInput").onchange=event=>{
     const file=event.target.files[0];if(!file)return;
     setLoading(true);if(state.photoUrl.startsWith("blob:"))URL.revokeObjectURL(state.photoUrl);
@@ -376,7 +387,9 @@
       catch{samplingCanvas=null;samplingContext=null;toast("暂时无法读取图片颜色")}
       $("#photoPanel").classList.add("has-image");
       $("#photoPlaceholder").hidden=true;
-      sampleAt(state.sample.x,state.sample.y);navigate("home");
+      sampleAt(state.sample.x,state.sample.y);
+      if(!onboardingComplete){localStorage.setItem("shise-onboardingComplete","true");onboardingComplete=true;updateFirstUseGuide()}
+      navigate("home");
       try{applyTheme(await extractPalette(image))}
       catch{toast("照片已载入，暂时无法提取主色")}
       finally{setTimeout(()=>setLoading(false),250)}
@@ -678,7 +691,8 @@
     toast(`已加入 ${result.ready.length} 个颜料${result.duplicates.length?`，跳过 ${result.duplicates.length} 个同名项`:""}`);
   };
   $("#sampleMarker").style.left=`${state.sample.x*100}%`;$("#sampleMarker").style.top=`${state.sample.y*100}%`;
-  renderRecipe();renderSaved();renderPigments();
+  renderRecipe();renderSaved();renderPigments();updateFirstUseGuide();
+  if(!onboardingComplete)navigate("pigments");
   setTimeout(()=>$("#splashScreen").classList.add("is-hidden"),1800);
 })();
 </script>
