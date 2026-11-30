@@ -67,6 +67,9 @@
       <div class="medium-switch pigment-medium" id="pigmentMedium" role="group" aria-label="颜料媒介">
         <button data-medium="水彩">水彩</button><button class="active" data-medium="丙烯">丙烯</button><button data-medium="油画">油画</button>
       </div>
+      <div class="pigment-selection-tools">
+        <button id="toggleAllPigments" type="button">一键全选</button>
+      </div>
       <div class="tools"><input class="search" id="searchPigments" placeholder="搜索颜料名称" aria-label="搜索颜料名称"><button class="scan-btn" id="scanPigmentCard" type="button" aria-label="扫描色卡"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7.5A2.5 2.5 0 0 1 6.5 5h2l1.3-1.5h4.4L15.5 5h2A2.5 2.5 0 0 1 20 7.5v9a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 16.5z"/><circle cx="12" cy="12" r="3.5"/></svg><span>扫描色卡</span></button><button class="add-btn" id="addPigment" aria-label="添加自定义颜料"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button></div>
       <div class="pigment-list" id="pigmentList"></div>
     </section>
@@ -196,10 +199,10 @@
       ["肉色","#E6B6A8"],["樱花红","#D88E7B"],["珍珠白","#E8E4EA"],["钛白","#F2F0F1"],["青苹果","#A4B97A"],["浅灰蓝","#C7DCE3"],["草绿","#138B3E"]
     ],
     油画:[
-      ["25 钛白","#F2F0F1"],["25 钛白","#F0ECE5"],["25 钛白","#E9E9EE"],["40 亮白","#F7F5F3"],["40 亮白","#F4F5F7"],["65 象牙黄","#E8DDAE"],["31 嫩黄","#DED882"],["19 那坡里黄","#DFD08C"],["02 基本镉黄","#E7D31A"],["03 深镉黄","#E5A006"],
-      ["土黄 20","#BA8219"],["鲜粉红 27","#E6A095"],["镉橙 04","#F06A16"],["亮红 36","#D92A23"],["淡镉红 05","#D7382D"],["深镉红 06","#C92122"],["紫红 07","#AA1837"],["深红 43","#8F171B"],["土红 42","#A34635"],["赭石 22","#70463B"],
-      ["熟褐 23","#51352F"],["二氧化紫 09","#48215D"],["淡钴紫 28","#914D8D"],["亮粉红 37","#D93A91"],["普蓝 10","#163462"],["群青蓝 14","#28246D"],["基本群青蓝 11","#192E70"],["钴蓝 12","#2365A9"],["亮青绿 38","#1D9BA9"],["鲜蓝 33","#A6D0DF"],
-      ["鲜绿 34","#ACD94A"],["淡英草绿 15","#72B84B"],["查尔特勒黄绿 52","#9EA834"],["草绿 17","#277640"],["中灰 48","#8A8A89"],["佩恩灰 45","#45474B"],["象牙黑 24","#20201E"],["黑色 57","#090909"],["金黄 55","#DDAE34"],["银色 58","#BFC0C2"]
+      ["钛白","#F2F0F1"],["钛白","#F0ECE5"],["钛白","#E9E9EE"],["亮白","#F7F5F3"],["亮白","#F4F5F7"],["象牙黄","#E8DDAE"],["嫩黄","#DED882"],["那坡里黄","#DFD08C"],["基本镉黄","#E7D31A"],["深镉黄","#E5A006"],
+      ["土黄","#BA8219"],["鲜粉红","#E6A095"],["镉橙","#F06A16"],["亮红","#D92A23"],["淡镉红","#D7382D"],["深镉红","#C92122"],["紫红","#AA1837"],["深红","#8F171B"],["土红","#A34635"],["赭石","#70463B"],
+      ["熟褐","#51352F"],["二氧化紫","#48215D"],["淡钴紫","#914D8D"],["亮粉红","#D93A91"],["普蓝","#163462"],["群青蓝","#28246D"],["基本群青蓝","#192E70"],["钴蓝","#2365A9"],["亮青绿","#1D9BA9"],["鲜蓝","#A6D0DF"],
+      ["鲜绿","#ACD94A"],["淡英草绿","#72B84B"],["查尔特勒黄绿","#9EA834"],["草绿","#277640"],["中灰","#8A8A89"],["佩恩灰","#45474B"],["象牙黑","#20201E"],["黑色","#090909"],["金黄","#DDAE34"],["银色","#BFC0C2"]
     ]
   };
   const chartCatalog=Object.entries(chartColors).flatMap(([medium,entries])=>entries.map(([name,color],index)=>({
@@ -276,6 +279,11 @@
   function renderPigments(){
     const searchText=$("#searchPigments").value.trim(),query=searchText.toLowerCase();
     const pigments=forMedium(state.medium).filter(p=>!removedIds.includes(p.id)&&p.name.toLowerCase().includes(query));
+    const availableIds=forMedium(state.medium).filter(p=>!removedIds.includes(p.id)).map(p=>p.id);
+    const allSelected=availableIds.length>0&&availableIds.every(id=>activeIds().includes(id));
+    const toggleAll=$("#toggleAllPigments");
+    toggleAll.textContent=allSelected?"取消全选":"一键全选";
+    toggleAll.setAttribute("aria-pressed",String(allSelected));
     const list=$("#pigmentList");
     list.innerHTML=pigments.map(p=>`<div class="pigment-item"><input id="pigment-${p.id}" type="checkbox" data-id="${p.id}" ${activeIds().includes(p.id)?"checked":""}><i class="pigment-chip" style="--c:${p.color}"></i><label for="pigment-${p.id}"><strong>${escapeHTML(p.name)}</strong></label><button class="remove-pigment" type="button" data-id="${p.id}" aria-label="移除颜料 ${escapeHTML(p.name)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg></button></div>`).join("");
     if(!pigments.length){
@@ -412,6 +420,16 @@
   };
   $("#pigmentMedium").onclick=event=>{
     const button=event.target.closest("[data-medium]");if(!button)return;state.medium=button.dataset.medium;
+    renderPigments();renderRecipe();
+  };
+  $("#toggleAllPigments").onclick=()=>{
+    const availableIds=forMedium(state.medium).filter(p=>!removedIds.includes(p.id)).map(p=>p.id);
+    const allSelected=availableIds.length>0&&availableIds.every(id=>activeIds().includes(id));
+    const ids=new Set(activeIds());
+    if(allSelected)availableIds.forEach(id=>ids.delete(id));
+    else availableIds.forEach(id=>ids.add(id));
+    checked[state.medium]=[...ids];
+    localStorage.setItem("shise-checkedByMedium",JSON.stringify(checked));
     renderPigments();renderRecipe();
   };
   $("#pigmentList").onchange=event=>{

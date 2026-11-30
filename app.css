@@ -176,6 +176,13 @@ main{position:relative;flex:1;min-height:0;overflow:hidden}
 .view:has(.pigment-list){padding:0 16px 74px;flex-direction:column}
 .view:has(.pigment-list) .page-head{padding:18px 0 14px}
 .pigment-medium{margin:0 0 10px}
+.pigment-selection-tools{display:flex;justify-content:flex-end;margin:-4px 0 8px}
+.pigment-selection-tools button{
+  min-height:32px;padding:0 13px;border:1px solid rgba(255,255,255,.92);
+  border-radius:999px;background:rgba(255,255,255,.58);color:#607983;
+  font-size:11px;font-weight:650;
+}
+.pigment-selection-tools button:active{transform:scale(.97)}
 .tools{flex:none;display:flex;gap:8px;margin:0 0 10px}
 .search{height:40px;min-width:0;flex:1;padding:0 13px;border:1px solid #fff;border-radius:999px;background:#e2edf1;color:var(--ink);font-size:12px}
 .search::placeholder{color:#91a0a6}
