@@ -171,6 +171,25 @@
     return normalizeOcrWords(words, grid, dimensions, threshold);
   }
 
+  function extractOcrWords(data) {
+    if (Array.isArray(data?.words)) return data.words;
+    const words = [];
+    const visit = node => {
+      if (!node || typeof node !== "object") return;
+      if (Array.isArray(node)) {
+        node.forEach(visit);
+        return;
+      }
+      if (Array.isArray(node.words)) {
+        words.push(...node.words);
+        return;
+      }
+      Object.values(node).forEach(visit);
+    };
+    visit(data?.blocks);
+    return words;
+  }
+
   function prepareBatch(entries, existing, selectedIds, duplicateMode = "review") {
     const selected = new Set(selectedIds || []);
     const existingNames = new Set((existing || []).map(item => String(item.name || "").trim().toLocaleLowerCase()));
@@ -201,7 +220,7 @@
     return { ready, duplicates, invalid };
   }
 
-  const api = { createGrid, sampleDiagonalSwatch, maskColorWedges, normalizeOcrWords, mapOcrResultsToCells, mapChartOcrToCells, prepareBatch };
+  const api = { createGrid, sampleDiagonalSwatch, maskColorWedges, normalizeOcrWords, extractOcrWords, mapOcrResultsToCells, mapChartOcrToCells, prepareBatch };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   if (typeof window !== "undefined") window.PalettePigmentCardScanner = api;
 })();

@@ -564,7 +564,7 @@
         const ocrCanvas=scannerPrepareOcrCanvas(canvas,grid,orientation);
         const result=await scannerWorker.recognize(ocrCanvas);
         cells=PalettePigmentCardScanner.mapChartOcrToCells(
-          result.data.words||[],grid,{width:ocrCanvas.width,height:ocrCanvas.height}
+          PalettePigmentCardScanner.extractOcrWords(result.data),grid,{width:ocrCanvas.width,height:ocrCanvas.height}
         );
       }catch(error){
         ocrError=error?.message||"本地文字识别失败";

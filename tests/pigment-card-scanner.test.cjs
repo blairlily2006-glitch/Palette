@@ -5,6 +5,7 @@ const {
   sampleDiagonalSwatch,
   maskColorWedges,
   normalizeOcrWords,
+  extractOcrWords,
   mapOcrResultsToCells,
   mapChartOcrToCells,
   prepareBatch,
@@ -129,6 +130,28 @@ test("maps one whole-chart OCR pass back to each swatch cell", () => {
   ], grid, { width: 700, height: 300 });
 
   assert.deepEqual(cells.map(cell => cell.name), ["深红", "群青"]);
+});
+
+test("extracts nested Tesseract 6 and 7 block words for chart-name mapping", () => {
+  const data = {
+    blocks: [{
+      paragraphs: [{
+        lines: [{
+          words: [
+            { text: "群青", confidence: 91, bbox: { x0: 15, y0: 20, x1: 45, y1: 40 } },
+            { text: "柠檬黄", confidence: 87, bbox: { x0: 155, y0: 20, x1: 200, y1: 40 } },
+          ],
+        }],
+      }],
+    }],
+  };
+  const grid = createGrid({ width: 200, height: 60, rows: 1, columns: 2 });
+  const cells = mapChartOcrToCells(extractOcrWords(data), grid, { width: 200, height: 60 });
+
+  assert.deepEqual(cells.map(cell => cell.name), ["群青", "柠檬黄"]);
+  assert.deepEqual(extractOcrWords({
+    words: [{ text: "旧版结果", confidence: 90, bbox: { x0: 0, y0: 0, x1: 10, y1: 10 } }],
+  }).map(word => word.text), ["旧版结果"]);
 });
 
 test("prepares only selected named colors and requires an explicit duplicate choice", () => {

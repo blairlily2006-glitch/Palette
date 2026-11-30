@@ -53,6 +53,7 @@ test("OCR uses one whole-chart pass, applies diagonal masking, and retains the m
   assert.match(html, /maskColorWedges/);
   assert.match(html, /recognize\(ocrCanvas\)/);
   assert.match(html, /mapChartOcrToCells/);
+  assert.match(html, /extractOcrWords\(result\.data\)/);
   assert.match(html, /tessedit_pageseg_mode:"11"/);
   assert.doesNotMatch(html, /for\(let index=0;index<grid\.length;index\+=1\)/);
   assert.match(html, /workerPath:asset\("assets\/ocr\/vendor\/worker\.min\.js"\)/);
