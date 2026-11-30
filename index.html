@@ -178,6 +178,33 @@
     {id:"white",name:"钛白",color:"#F1EEE2",type:"白色",media:["丙烯","油画"]},
     {id:"black",name:"象牙黑",color:"#454742",type:"黑色",media:["丙烯","油画"]}
   ];
+  const chartColors={
+    水彩:[
+      ["深红","#B91F2A"],["赭石","#842D32"],["土黄","#C28A12"],["豆沙红","#B9928E"],["浅蟹灰","#83A7B0"],["熟褐","#57310F"],["黑色","#171510"],
+      ["玫瑰红","#BD1760"],["大红","#D7161D"],["中黄","#F0B917"],["米驼","#E8C78A"],["灰豆绿","#819F78"],["群青","#222D68"],["普蓝","#142047"],
+      ["爱琴海","#655A9C"],["朱红","#D73516"],["淡黄","#F0D22A"],["牙黄灰","#D8D3B5"],["黄绿","#82B920"],["钴蓝","#1765A6"],["墨绿","#075A43"],
+      ["淡紫","#A798B8"],["桔红","#E56B0B"],["柠檬黄","#F3E228"],["拿坡里黄","#E9D376"],["香水百合","#AFC632"],["湖蓝","#1889BC"],["橄榄绿","#465C32"],
+      ["紫丁香","#D7A6C5"],["桔黄","#EB7410"],["嫩黄","#E8E58A"],["浅柠檬黄","#E9DF8A"],["青苹果","#A4B97A"],["天蓝","#53A7C7"],["草绿","#138B3E"],
+      ["樱花红","#D88E7B"],["肉色","#E6B6A8"],["珍珠白","#E8E4EA"],["钛白","#F2F0F1"],["春日青","#8EC3C1"],["浅灰蓝","#C7DCE3"],["淡绿","#1DA04E"]
+    ],
+    丙烯:[
+      ["深红","#B91F2A"],["赭石","#842D32"],["土黄","#C28A12"],["豆沙红","#B9928E"],["浅蟹灰","#83A7B0"],["熟褐","#57310F"],["黑色","#111111"],
+      ["玫瑰红","#BD1760"],["大红","#D7161D"],["中黄","#F0B917"],["米驼","#E8C78A"],["灰豆绿","#819F78"],["群青","#222D68"],["普蓝","#142047"],
+      ["紫罗兰","#552379"],["朱红","#D73516"],["淡黄","#F0D22A"],["牙黄灰","#D8D3B5"],["黄绿","#82B920"],["钴蓝","#1765A6"],["墨绿","#075A43"],
+      ["淡紫","#A798B8"],["桔红","#E56B0B"],["柠檬黄","#F3E228"],["拿坡里黄","#E9D376"],["香水百合","#AFC632"],["湖蓝","#1889BC"],["橄榄绿","#465C32"],
+      ["紫薇","#C58BA8"],["桔黄","#EB7410"],["嫩黄","#E8E58A"],["浅柠檬黄","#E9DF8A"],["春日青","#8EC3C1"],["天蓝","#53A7C7"],["翠绿","#238B71"],
+      ["肉色","#E6B6A8"],["樱花红","#D88E7B"],["珍珠白","#E8E4EA"],["钛白","#F2F0F1"],["青苹果","#A4B97A"],["浅灰蓝","#C7DCE3"],["草绿","#138B3E"]
+    ],
+    油画:[
+      ["25 钛白","#F2F0F1"],["25 钛白","#F0ECE5"],["25 钛白","#E9E9EE"],["40 亮白","#F7F5F3"],["40 亮白","#F4F5F7"],["65 象牙黄","#E8DDAE"],["31 嫩黄","#DED882"],["19 那坡里黄","#DFD08C"],["02 基本镉黄","#E7D31A"],["03 深镉黄","#E5A006"],
+      ["土黄 20","#BA8219"],["鲜粉红 27","#E6A095"],["镉橙 04","#F06A16"],["亮红 36","#D92A23"],["淡镉红 05","#D7382D"],["深镉红 06","#C92122"],["紫红 07","#AA1837"],["深红 43","#8F171B"],["土红 42","#A34635"],["赭石 22","#70463B"],
+      ["熟褐 23","#51352F"],["二氧化紫 09","#48215D"],["淡钴紫 28","#914D8D"],["亮粉红 37","#D93A91"],["普蓝 10","#163462"],["群青蓝 14","#28246D"],["基本群青蓝 11","#192E70"],["钴蓝 12","#2365A9"],["亮青绿 38","#1D9BA9"],["鲜蓝 33","#A6D0DF"],
+      ["鲜绿 34","#ACD94A"],["淡英草绿 15","#72B84B"],["查尔特勒黄绿 52","#9EA834"],["草绿 17","#277640"],["中灰 48","#8A8A89"],["佩恩灰 45","#45474B"],["象牙黑 24","#20201E"],["黑色 57","#090909"],["金黄 55","#DDAE34"],["银色 58","#BFC0C2"]
+    ]
+  };
+  const chartCatalog=Object.entries(chartColors).flatMap(([medium,entries])=>entries.map(([name,color],index)=>({
+    id:`chart-${medium}-${index+1}`,name,color,type:"色卡默认",media:[medium]
+  })));
   const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
   const read=(key,fallback)=>{try{return JSON.parse(localStorage.getItem(`shise-${key}`))??fallback}catch{return fallback}};
   const state={view:"home",medium:"丙烯",target:"#B9D6B6",targetLab:PaletteColorScience.srgbToLab(PaletteColorScience.hexToRgb("#B9D6B6")),photoUrl:"",custom:[],feedback:0,sample:{x:.55,y:.48}};
@@ -185,9 +212,27 @@
   let saved=read("saved",[]);
   let checked=read("checkedByMedium",{水彩:["ultra","ochre","sienna","alizarin"],丙烯:["ultra","lemon","sap"],油画:["ultra","ochre","sienna","white"]});
   let removedIds=read("removedPigments",[]);
+  for(const medium of ["水彩","丙烯","油画"]){
+    checked[medium]=(checked[medium]||[]).map(id=>{
+      const legacy=seed.find(item=>item.id===id);
+      return legacy?chartCatalog.find(item=>item.name===legacy.name&&item.media.includes(medium))?.id||id:id;
+    });
+  }
+  removedIds=[...new Set(removedIds.flatMap(id=>{
+    const legacy=seed.find(item=>item.id===id);
+    const matches=legacy?chartCatalog.filter(item=>item.name===legacy.name).map(item=>item.id):[];
+    return matches.length?matches:[id];
+  }))];
+  localStorage.setItem("shise-checkedByMedium",JSON.stringify(checked));
+  localStorage.setItem("shise-removedPigments",JSON.stringify(removedIds));
   let recipe=[];
   let samplingCanvas=null,samplingContext=null;
-  const all=()=>[...seed,...state.custom],activeIds=()=>checked[state.medium]||[];
+  const all=()=>[...chartCatalog,...seed,...state.custom],activeIds=()=>checked[state.medium]||[];
+  const forMedium=medium=>[
+    ...chartCatalog.filter(item=>item.media.includes(medium)),
+    ...seed.filter(item=>item.media.includes(medium)&&!chartCatalog.some(chart=>chart.media.includes(medium)&&chart.name===item.name)),
+    ...state.custom.filter(item=>item.media.includes(medium))
+  ];
   const rgb=h=>{const v=h.replace("#","");return[0,2,4].map(i=>parseInt(v.slice(i,i+2),16))};
   const escapeHTML=value=>String(value).replace(/[&<>"']/g,char=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[char]));
   const hex=a=>"#"+a.map(v=>Math.max(0,Math.min(255,Math.round(v))).toString(16).padStart(2,"0")).join("").toUpperCase();
@@ -230,7 +275,7 @@
   }
   function renderPigments(){
     const searchText=$("#searchPigments").value.trim(),query=searchText.toLowerCase();
-    const pigments=all().filter(p=>!removedIds.includes(p.id)&&p.media.includes(state.medium)&&p.name.toLowerCase().includes(query));
+    const pigments=forMedium(state.medium).filter(p=>!removedIds.includes(p.id)&&p.name.toLowerCase().includes(query));
     const list=$("#pigmentList");
     list.innerHTML=pigments.map(p=>`<div class="pigment-item"><input id="pigment-${p.id}" type="checkbox" data-id="${p.id}" ${activeIds().includes(p.id)?"checked":""}><i class="pigment-chip" style="--c:${p.color}"></i><label for="pigment-${p.id}"><strong>${escapeHTML(p.name)}</strong></label><button class="remove-pigment" type="button" data-id="${p.id}" aria-label="移除颜料 ${escapeHTML(p.name)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg></button></div>`).join("");
     if(!pigments.length){
@@ -258,7 +303,7 @@
   }
   function renderRecipe(){
     if(!state.photoUrl){recipe=[];$("#recipeList").innerHTML="";return}
-    const candidates=activeIds().filter(id=>!removedIds.includes(id)).map(id=>all().find(p=>p.id===id)).filter(Boolean)
+    const candidates=activeIds().filter(id=>!removedIds.includes(id)).map(id=>forMedium(state.medium).find(p=>p.id===id)).filter(Boolean)
       .sort((a,b)=>rgb(a.color).reduce((sum,v,i)=>sum+(v-rgb(state.target)[i])**2,0)-rgb(b.color).reduce((sum,v,i)=>sum+(v-rgb(state.target)[i])**2,0)).slice(0,4);
     if(!candidates.length){recipe=[];$("#recipeList").innerHTML="";return}
     let weights=candidates.map(p=>1/Math.max(30,Math.sqrt(rgb(p.color).reduce((sum,v,i)=>sum+(v-rgb(state.target)[i])**2,0))));
