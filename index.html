@@ -257,7 +257,10 @@
     const root=document.documentElement;
     root.style.setProperty("--bg-top",quantizedHex(top.map(v=>v*1.1)));
     root.style.setProperty("--bg-bottom",quantizedHex(bottom.map(v=>v*.85)));
-    root.style.setProperty("--panel",quantizedHex(bottom.map(v=>Math.min(255,v*.95+28))));
+    const tint=top.map((value,index)=>value*.42+bottom[index]*.58);
+    root.style.setProperty("--panel",quantizedHex(tint.map(v=>Math.min(255,v*.34+168))));
+    root.style.setProperty("--switch-bg",quantizedHex(tint.map(v=>Math.min(255,v*.28+190))));
+    root.style.setProperty("--switch-active",quantizedHex(tint.map(v=>Math.min(255,v*.42+145))));
     palette.forEach((color,index)=>root.style.setProperty(`--swatch-${index+1}`,color));
     document.querySelector('meta[name="theme-color"]').content=quantizedHex(top.map(v=>v*1.1));
   }
@@ -372,7 +375,7 @@
     }catch{toast("无法读取图片颜色，请重新选择")}
   }
   function renderSaved(){
-    $("#savedList").innerHTML=saved.length?saved.map(item=>`<article class="record-item"><i class="record-color" style="--c:${item.target}"></i><div><strong>${escapeHTML(item.name)}</strong><small>${escapeHTML(item.medium)} · ${item.recipe.map(p=>`${escapeHTML(p.name)} ${p.pct}%`).join(" · ")}</small></div><time>${escapeHTML(item.date)}</time></article>`).join(""):'<div class="saved-empty"><p>还没有配色方案</p><small>保存的配方将会保存到这里</small></div>';
+    $("#savedList").innerHTML=saved.length?saved.map(item=>`<article class="record-item"><i class="record-color" style="--c:${item.target}"></i><div class="record-content"><strong>${escapeHTML(item.name)}</strong><small>${escapeHTML(item.medium)}</small><div class="record-recipe">${item.recipe.map(p=>`<span><i style="--c:${p.color||item.target}"></i><b>${escapeHTML(p.name)}</b><strong>${p.pct}%</strong></span>`).join("")}</div></div><time>${escapeHTML(item.date)}</time></article>`).join(""):'<div class="saved-empty"><p>还没有配色方案</p><small>保存的配方将会保存到这里</small></div>';
   }
   $("#homeUpload").onclick=()=>$("#fileInput").click();$("#quickUpload").onclick=()=>$("#fileInput").click();
   $("#startColoring").onclick=()=>{navigate("home");$("#fileInput").click()};
@@ -433,7 +436,7 @@
     if(samplingCanvas){samplingCanvas.width=0;samplingCanvas.height=0}
     samplingCanvas=null;samplingContext=null;
     state.photoUrl="";$("#photo").removeAttribute("src");$("#photoPanel").classList.remove("has-image");$("#photoPlaceholder").hidden=false;
-    document.documentElement.style.removeProperty("--bg-top");document.documentElement.style.removeProperty("--bg-bottom");
+    ["--bg-top","--bg-bottom","--panel","--switch-bg","--switch-active"].forEach(property=>document.documentElement.style.removeProperty(property));
     document.querySelector('meta[name="theme-color"]').content="#EEF9FF";updateTarget("#B9D6B6");
   };
   $("#mediumSwitch").onclick=event=>{
