@@ -252,18 +252,16 @@
   const fallbackPalette=()=>["#F0D8E0","#D0C0E0","#B0C8C0","#90B0C0","#D0B080","#806070"];
   function applyTheme(colors){
     const palette=sortPalette([...new Set(colors)].slice(0,6));
-    const top=palette.slice(0,3).reduce((sum,color)=>sum.map((v,i)=>v+rgb(color)[i]/3),[0,0,0]);
-    const bottom=palette.slice(-3).reduce((sum,color)=>sum.map((v,i)=>v+rgb(color)[i]/3),[0,0,0]);
     const root=document.documentElement;
-    root.style.setProperty("--bg-top",quantizedHex(top.map(v=>v*1.1)));
-    root.style.setProperty("--bg-bottom",quantizedHex(bottom.map(v=>v*.85)));
-    const themeTone=top.map((value,index)=>value*.5+bottom[index]*.5);
-    const soften=amount=>quantizedHex(themeTone.map(value=>value+(255-value)*amount));
-    root.style.setProperty("--panel",soften(.57));
-    root.style.setProperty("--switch-bg",soften(.62));
-    root.style.setProperty("--switch-active",soften(.48));
+    const themeTone=palette.reduce((sum,color)=>sum.map((value,index)=>value+rgb(color)[index]/palette.length),[0,0,0]);
+    const tint=whiteRatio=>quantizedHex(themeTone.map(value=>value+(255-value)*whiteRatio));
+    root.style.setProperty("--bg-top",tint(.9));
+    root.style.setProperty("--bg-bottom",tint(.84));
+    root.style.setProperty("--panel",tint(.74));
+    root.style.setProperty("--switch-bg",tint(.79));
+    root.style.setProperty("--switch-active",tint(.68));
     palette.forEach((color,index)=>root.style.setProperty(`--swatch-${index+1}`,color));
-    document.querySelector('meta[name="theme-color"]').content=quantizedHex(top.map(v=>v*1.1));
+    document.querySelector('meta[name="theme-color"]').content=tint(.9);
   }
   async function extractPalette(image){
     const canvas=document.createElement("canvas"),scale=Math.min(1,64/Math.max(image.naturalWidth,image.naturalHeight));
