@@ -174,8 +174,8 @@ main{position:relative;flex:1;min-height:0;overflow:hidden}
   background:rgba(255,255,255,.66);
 }
 .record-color{width:40px;height:40px;border-radius:50%;background:var(--c)}
-.record-content{min-width:0;padding-right:38px}
-.record-item .record-content>strong{display:block;font-size:12px;font-weight:700}
+.record-content{min-width:0}
+.record-item .record-content>strong{display:block;padding-right:38px;font-size:12px;font-weight:700}
 .record-item .record-content>small{display:block;margin-top:3px;color:#87949b;font-size:9px}
 .record-item time{position:absolute;top:12px;right:12px;color:#89949a;font-size:9px}
 .record-recipe{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px 8px;margin-top:7px}
