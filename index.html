@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#EEF9FF">
   <link rel="icon" type="image/png" href="assets/palette-mascot.png">
-  <link rel="stylesheet" href="app.css?v=20261130-153407">
+  <link rel="stylesheet" href="app.css?v=20261202-recipe-theme">
   <title>Palette</title>
 </head>
 <body>
@@ -257,10 +257,10 @@
     const root=document.documentElement;
     root.style.setProperty("--bg-top",quantizedHex(top.map(v=>v*1.1)));
     root.style.setProperty("--bg-bottom",quantizedHex(bottom.map(v=>v*.85)));
-    const tint=top.map((value,index)=>value*.42+bottom[index]*.58);
-    root.style.setProperty("--panel",quantizedHex(tint.map(v=>Math.min(255,v*.34+168))));
-    root.style.setProperty("--switch-bg",quantizedHex(tint.map(v=>Math.min(255,v*.28+190))));
-    root.style.setProperty("--switch-active",quantizedHex(tint.map(v=>Math.min(255,v*.42+145))));
+    const tint=top.map((value,index)=>value*.5+bottom[index]*.5);
+    root.style.setProperty("--panel",quantizedHex(tint.map(v=>Math.min(255,v*.22+199))));
+    root.style.setProperty("--switch-bg",quantizedHex(tint.map(v=>Math.min(255,v*.12+219))));
+    root.style.setProperty("--switch-active",quantizedHex(tint.map(v=>Math.min(255,v*.3+174))));
     palette.forEach((color,index)=>root.style.setProperty(`--swatch-${index+1}`,color));
     document.querySelector('meta[name="theme-color"]').content=quantizedHex(top.map(v=>v*1.1));
   }
