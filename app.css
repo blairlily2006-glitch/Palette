@@ -14,6 +14,8 @@
   --bg-bottom:#eef9ff;
   --switch-bg:#d2e3e9;
   --switch-active:#b8d0d8;
+  --action-surface:rgba(255,255,255,.48);
+  --action-edge:rgba(255,255,255,.84);
 }
 *{box-sizing:border-box;word-break:keep-all;line-break:strict}
 html,body{width:100%;height:100%;margin:0;overflow:hidden}
@@ -38,7 +40,7 @@ button:focus-visible,input:focus-visible{outline:2px solid #718f9b;outline-offse
   flex-direction:column;
   background:linear-gradient(180deg,var(--bg-top),var(--bg-bottom));
   isolation:isolate;
-  transition:background .7s cubic-bezier(.22,.8,.2,1);
+  transition:background .7s cubic-bezier(.22,.8,.2,1),color .7s cubic-bezier(.22,.8,.2,1);
 }
 .topbar{
   position:relative;
@@ -62,12 +64,12 @@ button:focus-visible,input:focus-visible{outline:2px solid #718f9b;outline-offse
 .top-actions.is-hidden{display:none}
 .top-action{
   width:40px;height:40px;min-width:40px;padding:0;
-  border:1px solid rgba(255,255,255,.84);
-  border-radius:50%;background:rgba(255,255,255,.48);
+  border:1px solid var(--action-edge);
+  border-radius:50%;background:var(--action-surface);
   box-shadow:0 3px 9px rgba(105,147,164,.1);
-  color:#718792;line-height:1;
+  color:var(--ink);line-height:1;
   display:grid;place-items:center;
-  transition:transform .12s ease,background .18s ease;
+  transition:transform .12s ease,background .7s cubic-bezier(.22,.8,.2,1),border-color .7s cubic-bezier(.22,.8,.2,1),color .7s cubic-bezier(.22,.8,.2,1);
 }
 .top-action svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 .top-action:active{transform:scale(.94);background:#fff}
@@ -114,7 +116,8 @@ main{position:relative;flex:1;min-height:0;overflow:hidden}
   position:absolute;z-index:4;left:58%;top:48%;
   min-width:116px;padding:9px 11px;border-radius:11px;
   background:rgba(255,255,255,.94);box-shadow:0 4px 14px rgba(45,64,70,.13);
-  color:#373d40;font-size:10px;
+  color:var(--ink);font-size:10px;
+  transition:color .7s cubic-bezier(.22,.8,.2,1);
 }
 .sample-readout:before{
   content:"";position:absolute;right:100%;top:50%;width:28px;

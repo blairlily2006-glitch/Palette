@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#EEF9FF">
   <link rel="icon" type="image/png" href="assets/palette-mascot.png">
-  <link rel="stylesheet" href="app.css?v=20261202-recipe-theme">
+  <link rel="stylesheet" href="app.css?v=20261202-photo-theme">
   <title>Palette</title>
 </head>
 <body>
@@ -250,18 +250,22 @@
   const saturation=h=>{const c=rgb(h).map(v=>v/255),max=Math.max(...c),min=Math.min(...c);return max===0?0:(max-min)/max};
   const sortPalette=colors=>colors.sort((a,b)=>luminance(b)-luminance(a)||saturation(b)-saturation(a));
   const fallbackPalette=()=>["#F0D8E0","#D0C0E0","#B0C8C0","#90B0C0","#D0B080","#806070"];
-  function applyTheme(colors){
+  function applyTheme({colors,dominant}){
     const palette=sortPalette([...new Set(colors)].slice(0,6));
     const root=document.documentElement;
-    const themeTone=palette.reduce((sum,color)=>sum.map((value,index)=>value+rgb(color)[index]/palette.length),[0,0,0]);
-    const tint=whiteRatio=>quantizedHex(themeTone.map(value=>value+(255-value)*whiteRatio));
-    root.style.setProperty("--bg-top",tint(.9));
+    const themeTone=rgb(dominant);
+    const tint=whiteRatio=>hex(themeTone.map(value=>value+(255-value)*whiteRatio));
+    const bgTop=tint(.9);
+    root.style.setProperty("--bg-top",bgTop);
     root.style.setProperty("--bg-bottom",tint(.84));
     root.style.setProperty("--panel",tint(.74));
     root.style.setProperty("--switch-bg",tint(.79));
     root.style.setProperty("--switch-active",tint(.68));
+    root.style.setProperty("--action-surface",tint(.56));
+    root.style.setProperty("--action-edge",tint(.38));
+    root.style.setProperty("--ink",luminance(bgTop)>.42?"#292b35":"#F8F7F2");
     palette.forEach((color,index)=>root.style.setProperty(`--swatch-${index+1}`,color));
-    document.querySelector('meta[name="theme-color"]').content=tint(.9);
+    document.querySelector('meta[name="theme-color"]').content=bgTop;
   }
   async function extractPalette(image){
     const canvas=document.createElement("canvas"),scale=Math.min(1,64/Math.max(image.naturalWidth,image.naturalHeight));
@@ -269,9 +273,17 @@
     const context=canvas.getContext("2d",{willReadFrequently:true});context.drawImage(image,0,0,canvas.width,canvas.height);
     const pixels=context.getImageData(0,0,canvas.width,canvas.height).data,buckets=new Map();
     for(let i=0;i<pixels.length;i+=4){if(pixels[i+3]<180)continue;const color=[pixels[i],pixels[i+1],pixels[i+2]],key=color.map(quantize).join(",");buckets.set(key,(buckets.get(key)||0)+1)}
-    const result=[...buckets.entries()].sort((a,b)=>b[1]-a[1]).slice(0,6).map(([key])=>quantizedHex(key.split(",").map(Number)));
+    const ranked=[...buckets.entries()].sort((a,b)=>b[1]-a[1]);
+    const result=ranked.slice(0,6).map(([key])=>quantizedHex(key.split(",").map(Number)));
+    const pixelCount=pixels.length/4;
+    const chromatic=ranked.find(([key,count])=>{
+      const color=quantizedHex(key.split(",").map(Number));
+      return saturation(color)>=.12&&count>=Math.max(2,pixelCount*.006);
+    });
+    const primary=chromatic||ranked[0];
+    const dominant=primary?quantizedHex(primary[0].split(",").map(Number)):"#B0C8C0";
     while(result.length<6)result.push(fallbackPalette()[result.length]);
-    return sortPalette(result);
+    return {colors:sortPalette(result),dominant};
   }
   function toast(message){const node=$("#toast");node.textContent=message;node.classList.add("show");clearTimeout(toast.timer);toast.timer=setTimeout(()=>node.classList.remove("show"),1800)}
   function setLoading(show){const node=$("#loadingOverlay");node.classList.toggle("show",show);node.setAttribute("aria-busy",String(show))}
@@ -435,7 +447,7 @@
     if(samplingCanvas){samplingCanvas.width=0;samplingCanvas.height=0}
     samplingCanvas=null;samplingContext=null;
     state.photoUrl="";$("#photo").removeAttribute("src");$("#photoPanel").classList.remove("has-image");$("#photoPlaceholder").hidden=false;
-    ["--bg-top","--bg-bottom","--panel","--switch-bg","--switch-active"].forEach(property=>document.documentElement.style.removeProperty(property));
+    ["--bg-top","--bg-bottom","--panel","--switch-bg","--switch-active","--action-surface","--action-edge","--ink"].forEach(property=>document.documentElement.style.removeProperty(property));
     document.querySelector('meta[name="theme-color"]').content="#EEF9FF";updateTarget("#B9D6B6");
   };
   $("#mediumSwitch").onclick=event=>{
