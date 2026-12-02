@@ -183,11 +183,11 @@ main{position:relative;flex:1;min-height:0;overflow:hidden}
 .record-item .record-content>strong{display:block;padding-right:38px;font-size:12px;font-weight:700}
 .record-item .record-content>small{display:block;margin-top:3px;color:#87949b;font-size:9px}
 .record-item time{position:absolute;top:12px;right:12px;color:#89949a;font-size:9px}
-.record-recipe{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px 8px;margin-top:7px}
-.record-recipe span{min-width:0;display:flex;align-items:center;gap:4px;color:#36474f}
+.record-recipe{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px 5px;margin-top:7px}
+.record-recipe span{min-width:0;display:flex;align-items:center;gap:5px;color:#36474f}
 .record-recipe i{width:8px;height:8px;flex:none;border-radius:50%;background:var(--c)}
-.record-recipe b{min-width:0;overflow-wrap:anywhere;font-size:10px;font-weight:600}
-.record-recipe strong{flex:none;margin-left:auto;font-size:11px;font-weight:750}
+.record-recipe b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;font-weight:600}
+.record-recipe strong{flex:none;font-size:13px;font-weight:750}
 .view:has(.pigment-list){padding:0 16px 74px;flex-direction:column}
 .view:has(.pigment-list) .page-head{padding:18px 0 14px}
 .first-use-guide{
