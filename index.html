@@ -259,9 +259,9 @@
     root.style.setProperty("--bg-bottom",quantizedHex(bottom.map(v=>v*.85)));
     const themeTone=top.map((value,index)=>value*.5+bottom[index]*.5);
     const soften=amount=>quantizedHex(themeTone.map(value=>value+(255-value)*amount));
-    root.style.setProperty("--panel",soften(.76));
-    root.style.setProperty("--switch-bg",soften(.84));
-    root.style.setProperty("--switch-active",soften(.62));
+    root.style.setProperty("--panel",soften(.57));
+    root.style.setProperty("--switch-bg",soften(.62));
+    root.style.setProperty("--switch-active",soften(.48));
     palette.forEach((color,index)=>root.style.setProperty(`--swatch-${index+1}`,color));
     document.querySelector('meta[name="theme-color"]').content=quantizedHex(top.map(v=>v*1.1));
   }

@@ -74,6 +74,7 @@ button:focus-visible,input:focus-visible{outline:2px solid #718f9b;outline-offse
 main{position:relative;flex:1;min-height:0;overflow:hidden}
 .view{position:absolute;inset:0;display:none;min-height:0}
 .view.active{display:flex;animation:view-in .25s ease both}
+.view.active#view-saved{flex-direction:column}
 .view.active#view-home{overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none}
 .view.active#view-home::-webkit-scrollbar{display:none}
 @keyframes view-in{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:translateY(0)}}
@@ -168,6 +169,7 @@ main{position:relative;flex:1;min-height:0;overflow:hidden}
 .saved-empty p{margin:0 0 5px;font-size:12px}
 .saved-empty small{font-size:10px}
 .record-list{flex:1;min-height:0;overflow:auto;padding:0 16px calc(78px + var(--safe-bottom))}
+.view.active#view-saved .record-list{width:100%}
 .record-item{
   position:relative;display:grid;grid-template-columns:42px minmax(0,1fr);gap:10px;align-items:center;
   margin:0 0 8px;padding:12px;border:1px solid #fff;border-radius:16px;
@@ -181,7 +183,7 @@ main{position:relative;flex:1;min-height:0;overflow:hidden}
 .record-recipe{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px 8px;margin-top:7px}
 .record-recipe span{min-width:0;display:flex;align-items:center;gap:4px;color:#36474f}
 .record-recipe i{width:8px;height:8px;flex:none;border-radius:50%;background:var(--c)}
-.record-recipe b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:10px;font-weight:600}
+.record-recipe b{min-width:0;overflow-wrap:anywhere;font-size:10px;font-weight:600}
 .record-recipe strong{flex:none;margin-left:auto;font-size:11px;font-weight:750}
 .view:has(.pigment-list){padding:0 16px 74px;flex-direction:column}
 .view:has(.pigment-list) .page-head{padding:18px 0 14px}
