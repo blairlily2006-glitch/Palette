@@ -80,7 +80,7 @@ main{position:relative;flex:1;min-height:0;overflow:hidden}
 .view.active#view-home{overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none}
 .view.active#view-home::-webkit-scrollbar{display:none}
 @keyframes view-in{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:translateY(0)}}
-.home{width:100%;height:auto;min-height:100%;padding:0 14px;padding-bottom:calc(72px + var(--safe-bottom));display:flex;flex-direction:column}
+.home{width:100%;height:auto;min-height:100%;padding:0 14px;padding-bottom:calc(112px + var(--safe-bottom));display:flex;flex-direction:column}
 .home-showcase{
   flex:none;width:100%;aspect-ratio:4 / 5;min-height:0;
   position:relative;overflow:hidden;isolation:isolate;
