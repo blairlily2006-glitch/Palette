@@ -1,6 +1,6 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { sampleRegionMedian, mapViewportPointToImage } = require("../photo-sampling.js");
+const { sampleRegionMedian, mapViewportPointToImage, mapPinchTransform } = require("../photo-sampling.js");
 
 function imageData(width, height, pixelAt) {
   const data = new Uint8ClampedArray(width * height * 4);
@@ -63,5 +63,30 @@ test("clamps zoomed sample coordinates to the photo bounds", () => {
   assert.deepEqual(
     mapViewportPointToImage(0, 1, { zoom: 3, panX: 2, panY: 2 }),
     { x: 0, y: 0 }
+  );
+});
+
+test("pinch zoom preserves the image point under the moving finger midpoint", () => {
+  const next = mapPinchTransform(
+    { zoom: 1.5, panX: 0.1, panY: -0.05 },
+    { x: 0.4, y: 0.45 },
+    { x: 0.5, y: 0.55 },
+    100,
+    200
+  );
+
+  assert.deepEqual(next, { zoom: 3, panX: 0.4, panY: 0.05 });
+});
+
+test("pinch zoom clamps magnification and keeps the photo inside its bounds", () => {
+  assert.deepEqual(
+    mapPinchTransform(
+      { zoom: 2.8, panX: 0, panY: 0 },
+      { x: 0.5, y: 0.5 },
+      { x: 1, y: 0 },
+      100,
+      300
+    ),
+    { zoom: 3, panX: 0.5, panY: -0.5 }
   );
 });

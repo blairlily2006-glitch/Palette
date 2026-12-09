@@ -28,6 +28,24 @@
     };
   }
 
+  function mapPinchTransform(transform, startCenter, currentCenter, startDistance, currentDistance) {
+    const initialZoom = Math.max(1, Number(transform.zoom) || 1);
+    const initialPanX = Number(transform.panX) || 0;
+    const initialPanY = Number(transform.panY) || 0;
+    const scale = Math.max(0.01, currentDistance / Math.max(1, startDistance));
+    const zoom = Math.max(1, Math.min(3, initialZoom * scale));
+    const sourceX = 0.5 + (startCenter.x - 0.5 - initialPanX) / initialZoom;
+    const sourceY = 0.5 + (startCenter.y - 0.5 - initialPanY) / initialZoom;
+    const limit = (zoom - 1) / 2;
+    const panX = Math.max(-limit, Math.min(limit, currentCenter.x - 0.5 - zoom * (sourceX - 0.5)));
+    const panY = Math.max(-limit, Math.min(limit, currentCenter.y - 0.5 - zoom * (sourceY - 0.5)));
+    return {
+      zoom: Number(zoom.toFixed(6)),
+      panX: Number(panX.toFixed(6)),
+      panY: Number(panY.toFixed(6)),
+    };
+  }
+
   function sampleRegionMedian(imageData, centerX, centerY, radius = 3) {
     const { width, height, data } = imageData || {};
     if (!Number.isInteger(width) || !Number.isInteger(height) || width < 1 || height < 1
@@ -75,5 +93,5 @@
     };
   }
 
-  return { sampleRegionMedian, mapViewportPointToImage };
+  return { sampleRegionMedian, mapViewportPointToImage, mapPinchTransform };
 });

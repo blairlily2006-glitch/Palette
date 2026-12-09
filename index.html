@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#EEF9FF">
   <link rel="icon" type="image/png" href="assets/palette-mascot.png">
-  <link rel="stylesheet" href="app.css?v=20261202-photo-theme">
+  <link rel="stylesheet" href="app.css?v=20261209-pinch-recipe-ring">
   <title>Palette</title>
 </head>
 <body>
@@ -51,7 +51,6 @@
             <button type="button" id="zoomOut" aria-label="缩小照片">−</button>
             <span id="zoomValue">100%</span>
             <button type="button" id="zoomIn" aria-label="放大照片">＋</button>
-            <button type="button" id="photoPanMode" aria-pressed="false">移动</button>
             <button type="button" id="zoomReset" aria-label="还原照片大小">复位</button>
           </div>
         </div>
@@ -62,7 +61,7 @@
         <section class="home-recipe recipe-panel" id="recipePanel">
           <div class="recipe-heading"><strong>颜料搭配比例</strong><small>混色估算 · 仅作试调参考</small></div>
           <div class="recipe-visual" id="recipeVisual" hidden>
-            <div class="recipe-chart" id="recipeChart" role="img" aria-label="颜料比例饼图"></div>
+            <div class="recipe-chart" id="recipeChart" role="img" aria-label="颜料比例环形图"></div>
             <div class="recipe-box" id="recipeList"></div>
           </div>
         </section>
@@ -245,7 +244,8 @@
   localStorage.setItem("shise-removedPigments",JSON.stringify(removedIds));
   let recipe=[];
   const photoTransform={zoom:1,panX:0,panY:0};
-  let photoPanMode=false,photoPanPointer=null;
+  const photoPointers=new Map();
+  let pinchGesture=null,suppressPhotoClick=false;
   let samplingCanvas=null,samplingContext=null;
   const all=()=>[...chartCatalog,...seed,...state.custom],activeIds=()=>checked[state.medium]||[];
   const forMedium=medium=>[
@@ -354,13 +354,16 @@
     const total=weights.reduce((a,b)=>a+b,0);
     recipe=candidates.map((p,i)=>({id:p.id,name:p.name,color:p.color,pct:Math.round(weights[i]/total*100)}));
     recipe[0].pct+=100-recipe.reduce((sum,p)=>sum+p.pct,0);
+    const stops=[];
     let angle=0;
-    const stops=recipe.map(p=>{
-      const start=angle;
-      angle+=p.pct*3.6;
-      return `${p.color} ${start}deg ${angle}deg`;
-    }).join(", ");
-    $("#recipeChart").style.background=`conic-gradient(${stops})`;
+    recipe.forEach((p,index)=>{
+      const end=angle+p.pct*3.6;
+      if(index)stops.push(`rgba(255,255,255,.94) ${angle-1}deg ${angle+1}deg`);
+      stops.push(`${p.color} ${angle+1}deg ${Math.max(angle+1,end-1)}deg`);
+      angle=end;
+    });
+    $("#recipeChart").style.background=`conic-gradient(${stops.join(", ")})`;
+    $("#recipeChart").innerHTML=`<span class="recipe-chart-center"><strong>配方</strong><small>${recipe.length} 种颜料</small></span>`;
     $("#recipeChart").setAttribute("aria-label",`颜料比例：${recipe.map(p=>`${p.name}${p.pct}%`).join("、")}`);
     $("#recipeVisual").hidden=false;
     $("#recipeList").innerHTML=recipe.map(p=>`<div class="recipe-row"><i class="pigment-dot" style="--c:${p.color}"></i><span class="recipe-name">${escapeHTML(p.name)}</span><span class="percent">${p.pct}%</span><span class="bar"><i style="--p:${p.pct}%;--c:${p.color}"></i></span></div>`).join("");
@@ -376,11 +379,10 @@
     if(photoTransform.zoom===1){photoTransform.panX=0;photoTransform.panY=0}
     applyPhotoTransform();
   }
-  function updatePhotoPanMode(){
-    $("#photoPanel").classList.toggle("is-pan-mode",photoPanMode);
-    $("#photoPanMode").classList.toggle("active",photoPanMode);
-    $("#photoPanMode").setAttribute("aria-pressed",String(photoPanMode));
+  function photoPoint(clientX,clientY,rect){
+    return{x:(clientX-rect.left)/rect.width,y:(clientY-rect.top)/rect.height};
   }
+  function distanceBetween(a,b){return Math.hypot(a.x-b.x,a.y-b.y)}
   function placeReadout(x,y){
     const panel=$("#photoPanel"),readout=$("#sampleReadout"),rect=panel.getBoundingClientRect();
     const left=x>.66?Math.max(8,x*rect.width-130):Math.min(rect.width-132,x*rect.width+18);
@@ -430,7 +432,6 @@
   $("#zoomIn").onclick=()=>setPhotoZoom(photoTransform.zoom+.2);
   $("#zoomOut").onclick=()=>setPhotoZoom(photoTransform.zoom-.2);
   $("#zoomReset").onclick=()=>setPhotoZoom(1);
-  $("#photoPanMode").onclick=()=>{photoPanMode=!photoPanMode;updatePhotoPanMode()};
   $("#startColoring").onclick=()=>{navigate("home");$("#fileInput").click()};
   $("#fileInput").onchange=event=>{
     const file=event.target.files[0];if(!file)return;
@@ -457,22 +458,34 @@
   let samplingPointer=null,samplingFrame=0,pendingSample=null;
   $("#photoPanel").onpointerdown=event=>{
     if(event.target.closest("button,.sample-readout")||!state.photoUrl||event.button!==0)return;
-    if(photoPanMode&&photoTransform.zoom>1){
-      photoPanPointer={id:event.pointerId,x:event.clientX,y:event.clientY};
-      event.currentTarget.setPointerCapture(event.pointerId);
+    if(photoPointers.size===0)suppressPhotoClick=false;
+    photoPointers.set(event.pointerId,{x:event.clientX,y:event.clientY});
+    event.currentTarget.setPointerCapture(event.pointerId);
+    if(photoPointers.size===2){
+      samplingPointer=null;pendingSample=null;
+      if(samplingFrame){cancelAnimationFrame(samplingFrame);samplingFrame=0}
+      const points=[...photoPointers.values()],rect=event.currentTarget.getBoundingClientRect();
+      const center=photoPoint((points[0].x+points[1].x)/2,(points[0].y+points[1].y)/2,rect);
+      pinchGesture={ids:[...photoPointers.keys()],transform:{...photoTransform},center,distance:distanceBetween(points[0],points[1])};
+      suppressPhotoClick=true;
       event.preventDefault();
       return;
     }
-    samplingPointer=event.pointerId;event.currentTarget.setPointerCapture(event.pointerId);
-    const rect=event.currentTarget.getBoundingClientRect(),x=(event.clientX-rect.left)/rect.width,y=(event.clientY-rect.top)/rect.height;
+    if(photoPointers.size>2){suppressPhotoClick=true;samplingPointer=null;event.preventDefault();return}
+    samplingPointer=event.pointerId;
+    const rect=event.currentTarget.getBoundingClientRect(),{x,y}=photoPoint(event.clientX,event.clientY,rect);
     sampleAt(Math.max(0,Math.min(1,x)),Math.max(0,Math.min(1,y)));
   };
   $("#photoPanel").onpointermove=event=>{
-    if(photoPanPointer?.id===event.pointerId){
-      const rect=event.currentTarget.getBoundingClientRect(),limit=(photoTransform.zoom-1)/2;
-      photoTransform.panX=Math.max(-limit,Math.min(limit,photoTransform.panX+(event.clientX-photoPanPointer.x)/rect.width));
-      photoTransform.panY=Math.max(-limit,Math.min(limit,photoTransform.panY+(event.clientY-photoPanPointer.y)/rect.height));
-      photoPanPointer={id:event.pointerId,x:event.clientX,y:event.clientY};
+    if(!photoPointers.has(event.pointerId))return;
+    photoPointers.set(event.pointerId,{x:event.clientX,y:event.clientY});
+    if(pinchGesture){
+      const first=photoPointers.get(pinchGesture.ids[0]),second=photoPointers.get(pinchGesture.ids[1]);
+      if(!first||!second)return;
+      const rect=event.currentTarget.getBoundingClientRect(),center=photoPoint((first.x+second.x)/2,(first.y+second.y)/2,rect);
+      Object.assign(photoTransform,PalettePhotoSampling.mapPinchTransform(
+        pinchGesture.transform,pinchGesture.center,center,pinchGesture.distance,distanceBetween(first,second)
+      ));
       applyPhotoTransform();
       return;
     }
@@ -486,7 +499,12 @@
     });
   };
   const finishSampling=event=>{
-    if(photoPanPointer?.id===event.pointerId){photoPanPointer=null;return}
+    const wasPinching=Boolean(pinchGesture)||photoPointers.size>1;
+    photoPointers.delete(event.pointerId);
+    if(wasPinching){
+      pinchGesture=null;samplingPointer=null;pendingSample=null;suppressPhotoClick=true;
+      return;
+    }
     if(samplingPointer!==event.pointerId)return;
     if(samplingFrame){cancelAnimationFrame(samplingFrame);samplingFrame=0}
     if(pendingSample&&state.photoUrl)sampleAt(pendingSample.x,pendingSample.y);
@@ -495,7 +513,8 @@
   $("#photoPanel").onpointerup=finishSampling;
   $("#photoPanel").onpointercancel=finishSampling;
   $("#photoPanel").onclick=event=>{
-    if(event.target.closest("button,.sample-readout")||photoPanMode)return;
+    if(suppressPhotoClick){suppressPhotoClick=false;return}
+    if(event.target.closest("button,.sample-readout"))return;
     if(!state.photoUrl){$("#fileInput").click();return}
     const rect=event.currentTarget.getBoundingClientRect(),x=(event.clientX-rect.left)/rect.width,y=(event.clientY-rect.top)/rect.height;
     sampleAt(Math.max(0,Math.min(1,x)),Math.max(0,Math.min(1,y)));
@@ -506,7 +525,7 @@
     samplingCanvas=null;samplingContext=null;
     state.photoUrl="";$("#photo").removeAttribute("src");$("#photoPanel").classList.remove("has-image");$("#photoPlaceholder").hidden=false;
     setPhotoZoom(1);
-    photoPanMode=false;updatePhotoPanMode();
+    photoPointers.clear();pinchGesture=null;suppressPhotoClick=false;
     ["--bg-top","--bg-bottom","--panel","--switch-bg","--switch-active","--action-surface","--action-edge","--ink"].forEach(property=>document.documentElement.style.removeProperty(property));
     document.querySelector('meta[name="theme-color"]').content="#EEF9FF";updateTarget("#B9D6B6");
   };
