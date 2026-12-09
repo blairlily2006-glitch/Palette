@@ -1,6 +1,6 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { sampleRegionMedian } = require("../photo-sampling.js");
+const { sampleRegionMedian, mapViewportPointToImage } = require("../photo-sampling.js");
 
 function imageData(width, height, pixelAt) {
   const data = new Uint8ClampedArray(width * height * 4);
@@ -45,5 +45,23 @@ test("clamps sampling at image edges and rejects empty regions", () => {
   assert.throws(
     () => sampleRegionMedian(imageData(1, 1, () => [0, 0, 0, 0]), 0, 0, 0),
     /opaque pixels/i
+  );
+});
+
+test("maps a point through zoom and pan back to the untransformed photo", () => {
+  assert.deepEqual(
+    mapViewportPointToImage(.75, .5, { zoom: 2, panX: 0, panY: 0 }),
+    { x: .625, y: .5 }
+  );
+  assert.deepEqual(
+    mapViewportPointToImage(.5, .5, { zoom: 2, panX: .1, panY: -.1 }),
+    { x: .45, y: .55 }
+  );
+});
+
+test("clamps zoomed sample coordinates to the photo bounds", () => {
+  assert.deepEqual(
+    mapViewportPointToImage(0, 1, { zoom: 3, panX: 2, panY: 2 }),
+    { x: 0, y: 0 }
   );
 });

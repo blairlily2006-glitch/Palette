@@ -18,6 +18,16 @@
 
   const toHex = rgb => `#${rgb.map(value => Math.round(value).toString(16).padStart(2, "0")).join("").toUpperCase()}`;
 
+  function mapViewportPointToImage(viewportX, viewportY, transform = {}) {
+    const zoom = Math.max(1, Number(transform.zoom) || 1);
+    const panX = Number(transform.panX) || 0;
+    const panY = Number(transform.panY) || 0;
+    return {
+      x: Math.max(0, Math.min(1, 0.5 + (viewportX - 0.5 - panX) / zoom)),
+      y: Math.max(0, Math.min(1, 0.5 + (viewportY - 0.5 - panY) / zoom)),
+    };
+  }
+
   function sampleRegionMedian(imageData, centerX, centerY, radius = 3) {
     const { width, height, data } = imageData || {};
     if (!Number.isInteger(width) || !Number.isInteger(height) || width < 1 || height < 1
@@ -65,5 +75,5 @@
     };
   }
 
-  return { sampleRegionMedian };
+  return { sampleRegionMedian, mapViewportPointToImage };
 });
