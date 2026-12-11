@@ -81,13 +81,13 @@ main{position:relative;flex:1;min-height:0;overflow:hidden}
 @keyframes view-in{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:translateY(0)}}
 .home{width:100%;min-height:100%;padding:0 14px 12px;display:flex;flex-direction:column}
 .home-showcase{
-  flex:none;width:min(100%,calc(75dvh - 316px));aspect-ratio:3 / 4;min-height:0;
+  flex:none;width:100%;aspect-ratio:3 / 4;min-height:0;
   position:relative;overflow:hidden;isolation:isolate;
   margin:0 auto;border:1px solid rgba(204,225,232,.8);
   border-radius:28px;background:var(--canvas);box-shadow:var(--shadow);
   touch-action:none;user-select:none;-webkit-user-select:none;
 }
-.photo-panel img{display:none;position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:0;transform-origin:center;transition:transform .18s ease-out}
+.photo-panel img{display:none;position:absolute;inset:0;width:100%;height:100%;object-fit:contain;z-index:0;transform-origin:center;transition:transform .18s ease-out}
 .photo-panel.has-image img{display:block}
 .photo-panel.is-pan-mode{cursor:grab}
 .photo-panel.is-pan-mode:active{cursor:grabbing}
@@ -162,7 +162,7 @@ main{position:relative;flex:1;min-height:0;overflow:hidden}
 }
 .medium-switch button.active{background:var(--switch-active);color:#263b43;transition:background .7s cubic-bezier(.22,.8,.2,1)}
 .home-recipe{
-  flex:1 0 150px;min-height:150px;
+  flex:none;
   margin:8px -14px 0;padding:12px 14px 14px;
   border-radius:26px 26px 0 0;background:var(--panel);
   transition:background .7s cubic-bezier(.22,.8,.2,1);
@@ -420,7 +420,6 @@ main{position:relative;flex:1;min-height:0;overflow:hidden}
   .topbar{height:calc(46px + var(--safe-top))}
   .brand{font-size:17px}
   .top-action{width:34px;height:34px;min-width:34px}
-  .home-showcase{width:min(100%,calc(75dvh - 312px))}
   .recipe-visual{grid-template-columns:clamp(70px,21vw,86px) minmax(0,1fr);gap:10px}
   .recipe-box{min-height:84px;gap:4px}
   .recipe-name,.percent{font-size:11px}

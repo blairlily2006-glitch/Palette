@@ -411,7 +411,7 @@
     try{
       if(!samplingCanvas||!samplingContext)throw new Error("Sampling canvas unavailable");
       const image=$("#photo"),bounds=$("#photoPanel").getBoundingClientRect();
-      const scale=Math.max(bounds.width/image.naturalWidth,bounds.height/image.naturalHeight);
+      const scale=Math.min(bounds.width/image.naturalWidth,bounds.height/image.naturalHeight);
       const offsetX=(bounds.width-image.naturalWidth*scale)/2,offsetY=(bounds.height-image.naturalHeight*scale)/2;
       const imagePoint=PalettePhotoSampling.mapViewportPointToImage(x,y,photoTransform);
       const px=Math.max(0,Math.min(image.naturalWidth-1,Math.floor((imagePoint.x*bounds.width-offsetX)/scale)));
@@ -442,6 +442,7 @@
       try{prepareSamplingCanvas()}
       catch{samplingCanvas=null;samplingContext=null;toast("暂时无法读取图片颜色")}
       $("#photoPanel").classList.add("has-image");
+      $("#photoPanel").style.aspectRatio=`${image.naturalWidth} / ${image.naturalHeight}`;
       setPhotoZoom(1);
       $("#photoPlaceholder").hidden=true;
       sampleAt(state.sample.x,state.sample.y);
@@ -451,7 +452,7 @@
       catch{toast("照片已载入，暂时无法提取主色")}
       finally{setTimeout(()=>setLoading(false),250)}
     };
-    image.onerror=()=>{$("#photoPanel").classList.remove("has-image");$("#photoPlaceholder").hidden=false;setLoading(false);toast("照片无法载入，请重试")};
+    image.onerror=()=>{$("#photoPanel").classList.remove("has-image");$("#photoPanel").style.removeProperty("aspect-ratio");$("#photoPlaceholder").hidden=false;setLoading(false);toast("照片无法载入，请重试")};
     $("#photoPlaceholder").hidden=false;
     image.src=state.photoUrl;event.target.value="";
   };
@@ -523,7 +524,7 @@
     if(state.photoUrl.startsWith("blob:"))URL.revokeObjectURL(state.photoUrl);
     if(samplingCanvas){samplingCanvas.width=0;samplingCanvas.height=0}
     samplingCanvas=null;samplingContext=null;
-    state.photoUrl="";$("#photo").removeAttribute("src");$("#photoPanel").classList.remove("has-image");$("#photoPlaceholder").hidden=false;
+    state.photoUrl="";$("#photo").removeAttribute("src");$("#photoPanel").classList.remove("has-image");$("#photoPanel").style.removeProperty("aspect-ratio");$("#photoPlaceholder").hidden=false;
     setPhotoZoom(1);
     photoPointers.clear();pinchGesture=null;suppressPhotoClick=false;
     ["--bg-top","--bg-bottom","--panel","--switch-bg","--switch-active","--action-surface","--action-edge","--ink"].forEach(property=>document.documentElement.style.removeProperty(property));
