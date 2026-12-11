@@ -24,11 +24,11 @@ test("sampling and recipe remain together on the home screen", () => {
   assert.match(html, /setTimeout\(\(\)=>\$\("#splashScreen"\)\.classList\.add\("is-hidden"\),1800\)/);
 });
 
-test("home recipe remains reachable by scrolling on short mobile viewports", () => {
+test("home recipe and in-flow navigation remain reachable without overlap", () => {
   assert.match(css, /\.view\.active#view-home\s*\{[^}]*overflow-y:\s*auto/s);
-  assert.match(css, /\.home\s*\{[^}]*height:\s*auto[^}]*min-height:\s*100%/s);
-  assert.match(css, /\.home\s*\{[^}]*padding-bottom:\s*calc\([^}]*var\(--safe-bottom\)/s);
-  assert.match(css, /\.bottom-nav\s*\{[^}]*position:\s*absolute/s);
+  assert.match(css, /\.home\s*\{[^}]*min-height:\s*100%[^}]*padding:\s*0 14px 12px/s);
+  assert.match(css, /\.bottom-nav\s*\{[^}]*position:\s*relative[^}]*flex:\s*none[^}]*var\(--safe-bottom\)/s);
+  assert.match(html, /<\/main>\s*<nav class="bottom-nav"/);
 });
 
 test("recipe is a four-item two-by-two grid and has no photo palette overlay", () => {
@@ -117,8 +117,8 @@ test("splash is shown on launch and remains visible for about 1.5 seconds", () =
   assert.match(css, /\.splash-screen\.is-hidden\s*\{\s*opacity:\s*0;\s*visibility:\s*hidden/s);
 });
 
-test("recipe content is vertically centered within a roomy panel", () => {
-  assert.match(css, /\.recipe-box\s*\{[^}]*min-height:\s*104px/s);
+test("recipe content fits a compact panel and remains vertically centered", () => {
+  assert.match(css, /\.recipe-box\s*\{[^}]*min-height:\s*92px/s);
   assert.match(css, /\.recipe-box\s*\{[^}]*align-content:\s*center/s);
   assert.match(css, /\.recipe-row\s*\{[^}]*align-self:\s*center/s);
 });
