@@ -60,6 +60,7 @@
         </div>
         <section class="home-recipe recipe-panel" id="recipePanel">
           <div class="recipe-heading"><strong>颜料搭配比例</strong><small>混色估算 · 仅作试调参考</small></div>
+          <p class="recipe-status" id="recipeStatus" hidden aria-live="polite"></p>
           <div class="recipe-visual" id="recipeVisual" hidden>
             <div class="recipe-chart" id="recipeChart" role="img" aria-label="颜料比例环形图"></div>
             <div class="recipe-box" id="recipeList"></div>
@@ -179,6 +180,12 @@
 <script src="color-science.js"></script>
 <script src="photo-sampling.js"></script>
 <script src="pigment-card-scanner.js"></script>
+<script src="engines/cie-d65.js"></script>
+<script src="engines/paint-common.js"></script>
+<script src="engines/watercolor-engine.js"></script>
+<script src="engines/acrylic-engine.js"></script>
+<script src="engines/oil-engine.js"></script>
+<script src="engines/recipe-optimizer.js"></script>
 <script src="assets/ocr/vendor/tesseract.min.js"></script>
 <script>
 (()=>{
@@ -242,7 +249,7 @@
   }))];
   localStorage.setItem("shise-checkedByMedium",JSON.stringify(checked));
   localStorage.setItem("shise-removedPigments",JSON.stringify(removedIds));
-  let recipe=[];
+  let recipe=[],recipeResult=null;
   const photoTransform={zoom:1,panX:0,panY:0};
   const photoPointers=new Map();
   let pinchGesture=null,suppressPhotoClick=false;
@@ -345,15 +352,40 @@
     $$("#pigmentMedium [data-medium]").forEach(button=>button.classList.toggle("active",button.dataset.medium===state.medium));
   }
   function renderRecipe(){
-    if(!state.photoUrl){recipe=[];$("#recipeList").innerHTML="";$("#recipeChart").style.background="transparent";$("#recipeVisual").hidden=true;return}
-    const candidates=activeIds().filter(id=>!removedIds.includes(id)).map(id=>forMedium(state.medium).find(p=>p.id===id)).filter(Boolean)
-      .sort((a,b)=>rgb(a.color).reduce((sum,v,i)=>sum+(v-rgb(state.target)[i])**2,0)-rgb(b.color).reduce((sum,v,i)=>sum+(v-rgb(state.target)[i])**2,0)).slice(0,4);
-    if(!candidates.length){recipe=[];$("#recipeList").innerHTML="";$("#recipeChart").style.background="transparent";$("#recipeVisual").hidden=true;return}
-    let weights=candidates.map(p=>1/Math.max(30,Math.sqrt(rgb(p.color).reduce((sum,v,i)=>sum+(v-rgb(state.target)[i])**2,0))));
-    if(state.feedback%2&&weights.length>1)weights[0]*=1.35;
-    const total=weights.reduce((a,b)=>a+b,0);
-    recipe=candidates.map((p,i)=>({id:p.id,name:p.name,color:p.color,pct:Math.round(weights[i]/total*100)}));
-    recipe[0].pct+=100-recipe.reduce((sum,p)=>sum+p.pct,0);
+    recipe=[];recipeResult=null;
+    $("#recipeList").innerHTML="";$("#recipeChart").style.background="transparent";$("#recipeVisual").hidden=true;
+    const status=$("#recipeStatus");
+    status.hidden=true;status.classList.remove("is-error","is-warning");
+    if(!state.photoUrl)return;
+    const candidates=activeIds().filter(id=>!removedIds.includes(id))
+      .map(id=>forMedium(state.medium).find(p=>p.id===id))
+      .filter(Boolean)
+      .map(pigment=>({...pigment,medium:state.medium}));
+    recipeResult=PaletteRecipeOptimizer.optimizeRecipe({
+      medium:state.medium,
+      targetLab:state.targetLab,
+      pigments:candidates,
+      conditions:{}
+    });
+    if(recipeResult.status==="INSUFFICIENT_DATA"||recipeResult.status==="UNACHIEVABLE"){
+      status.hidden=false;status.classList.add(recipeResult.status==="UNACHIEVABLE"?"is-warning":"is-error");
+      const delta=Number.isFinite(recipeResult.deltaE00)?` · 预测 ΔE00 ${recipeResult.deltaE00.toFixed(1)}`:"";
+      const suggestion=recipeResult.suggestion?` ${recipeResult.suggestion}`:"";
+      const source=recipeResult.dataSource?` · ${recipeResult.dataSource}`:"";
+      status.textContent=`${recipeResult.reason}${delta}${suggestion}${source}`;
+      status.title=recipeResult.dataSource||recipeResult.reason;
+      return;
+    }
+    recipe=recipeResult.recipe.map(item=>({
+      id:item.pigmentId,name:item.name,color:item.color||"#888888",pct:Math.round(item.percentage)
+    }));
+    recipe[recipe.length-1].pct+=100-recipe.reduce((sum,p)=>sum+p.pct,0);
+    status.hidden=false;
+    status.classList.add("is-warning");
+    status.textContent=recipeResult.status==="PREDICTED_MATCH"
+      ?`预测匹配 ${recipeResult.predictedColor||"不可显示"} · ΔE00 ${recipeResult.deltaE00.toFixed(1)} · 低可信度，未经实物验证 · ${recipeResult.dataSource}`
+      :`近似估算 ${recipeResult.predictedColor||"不可显示"} · ΔE00 ${recipeResult.deltaE00.toFixed(1)} · 低可信度，未经实物验证 · ${recipeResult.dataSource}`;
+    status.title=recipeResult.dataSource||recipeResult.reason;
     const stops=[];
     let angle=0;
     recipe.forEach((p,index)=>{
@@ -442,7 +474,6 @@
       try{prepareSamplingCanvas()}
       catch{samplingCanvas=null;samplingContext=null;toast("暂时无法读取图片颜色")}
       $("#photoPanel").classList.add("has-image");
-      $("#photoPanel").style.aspectRatio=`${image.naturalWidth} / ${image.naturalHeight}`;
       setPhotoZoom(1);
       $("#photoPlaceholder").hidden=true;
       sampleAt(state.sample.x,state.sample.y);
@@ -452,7 +483,7 @@
       catch{toast("照片已载入，暂时无法提取主色")}
       finally{setTimeout(()=>setLoading(false),250)}
     };
-    image.onerror=()=>{$("#photoPanel").classList.remove("has-image");$("#photoPanel").style.removeProperty("aspect-ratio");$("#photoPlaceholder").hidden=false;setLoading(false);toast("照片无法载入，请重试")};
+    image.onerror=()=>{$("#photoPanel").classList.remove("has-image");$("#photoPlaceholder").hidden=false;setLoading(false);toast("照片无法载入，请重试")};
     $("#photoPlaceholder").hidden=false;
     image.src=state.photoUrl;event.target.value="";
   };
@@ -524,7 +555,7 @@
     if(state.photoUrl.startsWith("blob:"))URL.revokeObjectURL(state.photoUrl);
     if(samplingCanvas){samplingCanvas.width=0;samplingCanvas.height=0}
     samplingCanvas=null;samplingContext=null;
-    state.photoUrl="";$("#photo").removeAttribute("src");$("#photoPanel").classList.remove("has-image");$("#photoPanel").style.removeProperty("aspect-ratio");$("#photoPlaceholder").hidden=false;
+    state.photoUrl="";$("#photo").removeAttribute("src");$("#photoPanel").classList.remove("has-image");$("#photoPlaceholder").hidden=false;
     setPhotoZoom(1);
     photoPointers.clear();pinchGesture=null;suppressPhotoClick=false;
     ["--bg-top","--bg-bottom","--panel","--switch-bg","--switch-active","--action-surface","--action-edge","--ink"].forEach(property=>document.documentElement.style.removeProperty(property));
@@ -571,8 +602,17 @@
   };
   $("#searchPigments").oninput=renderPigments;
   $("#saveRecipe").onclick=()=>{
-    if(!recipe.length){toast("请先选择参与调色的颜料");return}
-    saved.unshift({name:`写生色 ${saved.length+1}`,date:new Date().toLocaleDateString("zh-CN",{month:"2-digit",day:"2-digit"}),medium:state.medium,target:state.target,recipe:recipe.map(item=>({...item}))});
+    if(!recipe.length){
+      toast(recipeResult?.status==="INSUFFICIENT_DATA"?"当前颜料缺少实测校准数据，无法保存配方":"请先选择参与调色的颜料");
+      return;
+    }
+    saved.unshift({
+      name:`写生色 ${saved.length+1}`,
+      date:new Date().toLocaleDateString("zh-CN",{month:"2-digit",day:"2-digit"}),
+      medium:state.medium,target:state.target,
+      recipe:recipe.map(item=>({...item})),
+      estimate:{status:recipeResult.status,deltaE00:recipeResult.deltaE00,confidence:recipeResult.confidence,validationStatus:recipeResult.validationStatus,dataSource:recipeResult.dataSource}
+    });
     localStorage.setItem("shise-saved",JSON.stringify(saved));toast("已保存到配色记录");
   };
   $$(".bottom-nav [data-view]").forEach(button=>button.onclick=()=>navigate(button.dataset.view));

@@ -175,9 +175,10 @@ test("brand, mascot asset, and Chinese line-breaking rule are preserved", () => 
   assert.match(css, /word-break:\s*keep-all/);
 });
 
-test("photo canvas keeps portrait cropping and prototype colors", () => {
-  assert.match(css, /\.home-showcase\s*\{[^}]*aspect-ratio:\s*3\s*\/\s*4/s);
-  assert.match(css, /\.photo-panel img\s*\{[^}]*object-fit:\s*cover/s);
+test("photo canvas preserves the source photo proportions and prototype colors", () => {
+  assert.match(css, /\.home-showcase\s*\{[^}]*height:\s*clamp\(250px,42dvh,340px\)/s);
+  assert.match(css, /\.photo-panel img\s*\{[^}]*object-fit:\s*contain/s);
+  assert.match(html, /const scale=Math\.min\(bounds\.width\/image\.naturalWidth,bounds\.height\/image\.naturalHeight\)/);
   assert.match(css, /#fffcfb/i);
   assert.match(css, /#eef9ff/i);
   assert.match(css, /#cfe2ea/i);
