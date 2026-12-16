@@ -53,7 +53,7 @@ button:focus-visible,input:focus-visible{outline:2px solid #718f9b;outline-offse
   align-items:center;
   justify-content:space-between;
 }
-.brand{display:flex;align-items:center;gap:6px;font-size:19px;font-weight:750}
+.brand{display:flex;align-items:center;gap:6px;margin-left:6px;font-size:22px;font-weight:750}
 .brand-name,.splash-wordmark{
   color:transparent;
   background:linear-gradient(100deg,#f18da9 4%,#b89ad9 39%,#7baee1 68%,#86c8a2 100%);
@@ -82,11 +82,11 @@ main{position:relative;flex:1;min-height:0;overflow:hidden}
 @keyframes view-in{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:translateY(0)}}
 .home{
   width:100%;height:100%;min-height:0;padding:0 14px 12px;
-  display:grid;align-content:start;
-  grid-template-rows:minmax(0,min(57cqh,490px)) 38px minmax(160px,1fr);gap:6px;
+  display:grid;align-content:stretch;
+  grid-template-rows:minmax(0,7fr) 38px minmax(0,3fr);gap:6px;
 }
 .home-showcase{
-  width:100%;height:100%;min-height:0;max-height:min(57cqh,490px);
+  width:100%;height:100%;min-height:0;
   position:relative;overflow:hidden;isolation:isolate;
   margin:0 auto;border:1px solid rgba(204,225,232,.8);
   border-radius:28px;background:var(--canvas);box-shadow:var(--shadow);
@@ -434,10 +434,9 @@ main{position:relative;flex:1;min-height:0;overflow:hidden}
 }
 @container(max-height:760px){
   .topbar{height:calc(46px + var(--safe-top))}
-  .brand{font-size:17px}
+  .brand{font-size:20px}
   .top-action{width:34px;height:34px;min-width:34px}
-  .home{grid-template-rows:minmax(0,min(54cqh,410px)) 36px minmax(150px,1fr);gap:5px;padding-bottom:8px}
-  .home-showcase{max-height:min(54cqh,410px)}
+  .home{grid-template-rows:minmax(0,7fr) 36px minmax(0,3fr);gap:5px;padding-bottom:8px}
   .medium-switch{height:36px}
   .home-recipe{padding:10px 14px}
   .recipe-visual{grid-template-columns:clamp(72px,20vw,84px) minmax(0,1fr);gap:10px}
@@ -452,8 +451,7 @@ main{position:relative;flex:1;min-height:0;overflow:hidden}
   .scanner-body{padding-right:12px;padding-left:12px}
 }
 @container(max-width:370px) and (max-height:760px){
-  .home{grid-template-rows:minmax(0,min(52cqh,390px)) 36px minmax(145px,1fr)}
-  .home-showcase{max-height:min(52cqh,390px)}
+  .home{grid-template-rows:minmax(0,7fr) 36px minmax(0,3fr)}
   .recipe-visual{grid-template-columns:72px minmax(0,1fr);gap:8px}
 }
 @media(prefers-reduced-motion:reduce){
