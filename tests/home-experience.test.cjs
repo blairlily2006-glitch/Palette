@@ -26,9 +26,14 @@ test("sampling and recipe remain together on the home screen", () => {
 
 test("home recipe and in-flow navigation remain reachable without overlap", () => {
   assert.match(css, /\.view\.active#view-home\s*\{[^}]*overflow-y:\s*auto/s);
-  assert.match(css, /\.home\s*\{[^}]*min-height:\s*100%[^}]*padding:\s*0 14px 12px/s);
+  const homeStyles = css.match(/\.home\s*\{([^}]*)\}/)?.[1] ?? "";
+  assert.match(homeStyles, /height:\s*100%/);
+  assert.match(homeStyles, /grid-template-rows:\s*minmax\(220px,min\(42dvh,370px\)\)\s+38px\s+minmax\(170px,1fr\)/);
+  assert.match(homeStyles, /padding:\s*0 14px 12px/);
   assert.match(css, /\.bottom-nav\s*\{[^}]*position:\s*relative[^}]*flex:\s*none[^}]*var\(--safe-bottom\)/s);
   assert.match(html, /<\/main>\s*<nav class="bottom-nav"/);
+  assert.match(css, /@media\(max-width:480px\)\s*\{[\s\S]*?\.home\{grid-template-rows:minmax\(205px,min\(42dvh,350px\)\) 36px minmax\(165px,1fr\)/);
+  assert.match(css, /@media\(max-width:370px\) and \(max-height:760px\)\s*\{[\s\S]*?\.home\{grid-template-rows:minmax\(200px,min\(40dvh,320px\)\) 36px minmax\(160px,1fr\)/);
 });
 
 test("recipe is a four-item two-by-two grid and has no photo palette overlay", () => {
@@ -36,7 +41,7 @@ test("recipe is a four-item two-by-two grid and has no photo palette overlay", (
   assert.match(css, /\.recipe-box\s*\{[^}]*grid-template-columns:\s*1fr\s+1fr/s);
   assert.match(css, /\.recipe-box:empty\s*\{\s*display:\s*none/s);
   assert.match(css, /\.photo-panel\.has-image \.photo-placeholder\s*\{\s*display:\s*none/s);
-  assert.match(html, /slice\(0,\s*4\)/);
+  assert.match(readFileSync(path.join(root, "engines", "recipe-optimizer.js"), "utf8"), /const MAX_COMPONENTS = 4/);
   assert.doesNotMatch(html, /id="homePalette"|class="palette-panel"/);
 });
 
@@ -128,7 +133,7 @@ test("initial checked pigments match the prototype", () => {
 });
 
 test("recipe uses only selected pigments and displays their actual swatches", () => {
-  assert.match(html, /const candidates=activeIds\(\)\.filter\(id=>!removedIds\.includes\(id\)\)\.map\(id=>all\(\)\.find\(p=>p\.id===id\)\)\.filter\(Boolean\)/);
+  assert.match(html, /const candidates=activeIds\(\)\.filter\(id=>!removedIds\.includes\(id\)\)\s*\.map\(id=>forMedium\(state\.medium\)\.find\(p=>p\.id===id\)\)\s*\.filter\(Boolean\)/);
   assert.match(html, /style="--c:\$\{p\.color\}"/);
   assert.match(html, /const candidates=activeIds\(\)\.filter\(id=>!removedIds\.includes\(id\)\)/);
 });
@@ -138,7 +143,7 @@ test("base and custom pigments can be removed and stay removed after reload", ()
   assert.match(html, /class="remove-pigment"/);
   assert.match(html, /aria-label="移除颜料/);
   assert.match(html, /localStorage\.setItem\("shise-removedPigments",JSON\.stringify\(removedIds\)\)/);
-  assert.match(html, /const pigments=all\(\)\.filter\(p=>!removedIds\.includes\(p\.id\)/);
+  assert.match(html, /const pigments=forMedium\(state\.medium\)\.filter\(p=>!removedIds\.includes\(p\.id\)/);
   assert.match(html, /Object\.keys\(checked\)\.forEach\(medium=>checked\[medium\]=\(checked\[medium\]\|\|\[\]\)\.filter/);
 });
 
@@ -176,10 +181,21 @@ test("brand, mascot asset, and Chinese line-breaking rule are preserved", () => 
 });
 
 test("photo canvas preserves the source photo proportions and prototype colors", () => {
-  assert.match(css, /\.home-showcase\s*\{[^}]*height:\s*clamp\(250px,42dvh,340px\)/s);
+  assert.match(css, /\.home\s*\{[^}]*grid-template-rows:\s*minmax\(220px,min\(42dvh,370px\)\)\s+38px\s+minmax\(170px,1fr\)/s);
+  assert.match(css, /\.home-showcase\s*\{[^}]*max-height:\s*min\(42dvh,370px\)/s);
   assert.match(css, /\.photo-panel img\s*\{[^}]*object-fit:\s*contain/s);
-  assert.match(html, /const scale=Math\.min\(bounds\.width\/image\.naturalWidth,bounds\.height\/image\.naturalHeight\)/);
+  assert.match(html, /mapViewportPointToContainImage\(x,y,photoTransform/);
   assert.match(css, /#fffcfb/i);
   assert.match(css, /#eef9ff/i);
   assert.match(css, /#cfe2ea/i);
+});
+
+test("sampling avoids recipe optimization during pointer movement and pinch start", () => {
+  assert.match(html, /sampleAt\(pendingSample\.x,pendingSample\.y,\{render:false\}\)/);
+  assert.match(html, /sampleAt\(Math\.max\(0,Math\.min\(1,point\.x\)\),Math\.max\(0,Math\.min\(1,point\.y\)\),\{render:false\}\);\s*renderRecipe\(\)/);
+  assert.doesNotMatch(html, /photoPointers\.size===2\)\{[\s\S]{0,140}renderRecipe\(\)/);
+  assert.match(html, /if\(wasPinching\)\{[\s\S]{0,140}return;/);
+  assert.match(html, /getCoalescedEvents\?\.\(\)\.at\(-1\)\|\|event/);
+  assert.doesNotMatch(html, /suppressPhotoClick/);
+  assert.match(html, /if\(!state\.photoUrl\)\{\$\("#fileInput"\)\.click\(\);return\}\s*\};/);
 });

@@ -1,6 +1,11 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { sampleRegionMedian, mapViewportPointToImage, mapPinchTransform } = require("../photo-sampling.js");
+const {
+  sampleRegionMedian,
+  mapViewportPointToImage,
+  mapViewportPointToContainImage,
+  mapPinchTransform
+} = require("../photo-sampling.js");
 
 function imageData(width, height, pixelAt) {
   const data = new Uint8ClampedArray(width * height * 4);
@@ -63,6 +68,15 @@ test("clamps zoomed sample coordinates to the photo bounds", () => {
   assert.deepEqual(
     mapViewportPointToImage(0, 1, { zoom: 3, panX: 2, panY: 2 }),
     { x: 0, y: 0 }
+  );
+});
+
+test("rejects points in the contain letterbox and maps points inside the photo", () => {
+  const imageBox = { left: 0.25, top: 0, width: 0.5, height: 1 };
+  assert.equal(mapViewportPointToContainImage(.1, .5, {}, imageBox), null);
+  assert.deepEqual(
+    mapViewportPointToContainImage(.5, .5, {}, imageBox),
+    { x: .5, y: .5 }
   );
 });
 

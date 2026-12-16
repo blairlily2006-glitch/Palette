@@ -28,6 +28,20 @@
     };
   }
 
+  function mapViewportPointToContainImage(viewportX, viewportY, transform = {}, imageBox = {}) {
+    const panelPoint = mapViewportPointToImage(viewportX, viewportY, transform);
+    const left = Number(imageBox.left) || 0;
+    const top = Number(imageBox.top) || 0;
+    const width = Number(imageBox.width) || 1;
+    const height = Number(imageBox.height) || 1;
+    if (panelPoint.x < left || panelPoint.x > left + width
+      || panelPoint.y < top || panelPoint.y > top + height) return null;
+    return {
+      x: Math.max(0, Math.min(1, (panelPoint.x - left) / width)),
+      y: Math.max(0, Math.min(1, (panelPoint.y - top) / height)),
+    };
+  }
+
   function mapPinchTransform(transform, startCenter, currentCenter, startDistance, currentDistance) {
     const initialZoom = Math.max(1, Number(transform.zoom) || 1);
     const initialPanX = Number(transform.panX) || 0;
@@ -93,5 +107,5 @@
     };
   }
 
-  return { sampleRegionMedian, mapViewportPointToImage, mapPinchTransform };
+  return { sampleRegionMedian, mapViewportPointToImage, mapViewportPointToContainImage, mapPinchTransform };
 });
