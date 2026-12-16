@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#EEF9FF">
   <link rel="icon" type="image/png" href="assets/palette-mascot.png">
-  <link rel="stylesheet" href="app.css?v=20261216-reference-home-layout">
+  <link rel="stylesheet" href="app.css?v=20261216-recipe-recovery">
   <title>Palette</title>
 </head>
 <body>
@@ -60,6 +60,10 @@
         </div>
         <section class="home-recipe recipe-panel" id="recipePanel">
           <div class="recipe-heading"><strong>颜料搭配比例</strong><small>混色估算 · 仅作试调参考</small></div>
+          <div class="recipe-controls" id="recipeControls" hidden>
+            <div class="color-comparison" id="colorComparison"></div>
+            <label class="total-amount">总用量 <input id="totalAmount" type="number" min="0.1" max="10000" step="0.5" value="10" inputmode="decimal"> g</label>
+          </div>
           <p class="recipe-status" id="recipeStatus" hidden aria-live="polite"></p>
           <div class="recipe-visual" id="recipeVisual" hidden>
             <div class="recipe-chart" id="recipeChart" role="img" aria-label="颜料比例环形图"></div>
@@ -185,6 +189,7 @@
 <script src="engines/watercolor-engine.js"></script>
 <script src="engines/acrylic-engine.js"></script>
 <script src="engines/oil-engine.js"></script>
+<script src="engines/screen-pigment-estimator.js?v=20261216-recipe-recovery"></script>
 <script src="engines/recipe-optimizer.js"></script>
 <script src="assets/ocr/vendor/tesseract.min.js"></script>
 <script>
@@ -354,6 +359,7 @@
   function renderRecipe(){
     recipe=[];recipeResult=null;
     $("#recipeList").innerHTML="";$("#recipeChart").style.background="transparent";$("#recipeVisual").hidden=true;
+    $("#recipeControls").hidden=true;
     const status=$("#recipeStatus");
     status.hidden=true;status.classList.remove("is-error","is-warning");
     if(!state.photoUrl)return;
@@ -372,7 +378,7 @@
       const delta=Number.isFinite(recipeResult.deltaE00)?` · 预测 ΔE00 ${recipeResult.deltaE00.toFixed(1)}`:"";
       const suggestion=recipeResult.suggestion?` ${recipeResult.suggestion}`:"";
       const source=recipeResult.dataSource?` · ${recipeResult.dataSource}`:"";
-      status.textContent=`${recipeResult.reason}${delta}${suggestion}${source}`;
+      status.textContent=`${recipeResult.reason}${delta}${suggestion}`;
       status.title=recipeResult.dataSource||recipeResult.reason;
       return;
     }
@@ -382,10 +388,19 @@
     recipe[recipe.length-1].pct+=100-recipe.reduce((sum,p)=>sum+p.pct,0);
     status.hidden=false;
     status.classList.add("is-warning");
-    status.textContent=recipeResult.status==="PREDICTED_MATCH"
-      ?`预测匹配 ${recipeResult.predictedColor||"不可显示"} · ΔE00 ${recipeResult.deltaE00.toFixed(1)} · 低可信度，未经实物验证 · ${recipeResult.dataSource}`
-      :`近似估算 ${recipeResult.predictedColor||"不可显示"} · ΔE00 ${recipeResult.deltaE00.toFixed(1)} · 低可信度，未经实物验证 · ${recipeResult.dataSource}`;
+    status.textContent=`${recipeResult.status==="PREDICTED_MATCH"?"模型预测":"估算结果"} · ΔE00 ${recipeResult.deltaE00.toFixed(1)} · 未经实物验证`;
     status.title=recipeResult.dataSource||recipeResult.reason;
+    const comparison=$("#colorComparison");
+    comparison.innerHTML=[
+      `<span><i style="--c:${state.target}"></i>目标 ${state.target}</span>`,
+      `<span><i style="--c:${recipeResult.predictedColor}"></i>预计 ${recipeResult.predictedColor||"—"}</span>`
+    ].join("");
+    $("#recipeControls").hidden=false;
+    const amountInput=$("#totalAmount");
+    const totalAmount=Number(amountInput.value)>0?Number(amountInput.value):10;
+    amountInput.value=String(totalAmount);
+    const ratioParts=recipe.map(item=>Math.round(item.ratio*1000));
+    const divisor=ratioParts.reduce((a,b)=>gcd(a,b),0)||1;
     const stops=[];
     let angle=0;
     recipe.forEach((p,index)=>{
@@ -398,8 +413,13 @@
     $("#recipeChart").innerHTML=`<span class="recipe-chart-center"><strong>配方</strong><small>${recipe.length} 种颜料</small></span>`;
     $("#recipeChart").setAttribute("aria-label",`颜料比例：${recipe.map(p=>`${p.name}${p.pct}%`).join("、")}`);
     $("#recipeVisual").hidden=false;
-    $("#recipeList").innerHTML=recipe.map(p=>`<div class="recipe-row"><i class="pigment-dot" style="--c:${p.color}"></i><span class="recipe-name">${escapeHTML(p.name)}</span><span class="percent">${p.pct}%</span><span class="bar"><i style="--p:${p.pct}%;--c:${p.color}"></i></span></div>`).join("");
+    $("#recipeList").innerHTML=recipe.map((p,index)=>{
+      const amount=(totalAmount*p.pct/100).toFixed(1);
+      const ratio=ratioParts[index]/divisor;
+      return `<div class="recipe-row"><i class="pigment-dot" style="--c:${p.color}"></i><span class="recipe-name">${escapeHTML(p.name)}</span><span class="recipe-quantity">${ratio} 份 · ${amount} g</span><span class="percent">${p.pct}%</span><span class="bar"><i style="--p:${p.pct}%;--c:${p.color}"></i></span></div>`;
+    }).join("");
   }
+  function gcd(a,b){return b?gcd(b,a%b):a}
   function applyPhotoTransform(){
     const image=$("#photo");
     image.style.transform=`translate(${photoTransform.panX*100}%,${photoTransform.panY*100}%) scale(${photoTransform.zoom})`;
@@ -566,6 +586,7 @@
     state.medium=button.dataset.medium;$$("[data-medium]",$("#mediumSwitch")).forEach(item=>item.classList.toggle("active",item===button));
     renderRecipe();
   };
+  $("#totalAmount").oninput=()=>{if(state.photoUrl)renderRecipe()};
   $("#pigmentMedium").onclick=event=>{
     const button=event.target.closest("[data-medium]");if(!button)return;state.medium=button.dataset.medium;
     renderPigments();renderRecipe();
@@ -603,7 +624,7 @@
   $("#searchPigments").oninput=renderPigments;
   $("#saveRecipe").onclick=()=>{
     if(!recipe.length){
-      toast(recipeResult?.status==="INSUFFICIENT_DATA"?"当前颜料缺少实测校准数据，无法保存配方":"请先选择参与调色的颜料");
+      toast(recipeResult?.status==="INSUFFICIENT_DATA"?recipeResult.reason:"请先选择参与调色的颜料");
       return;
     }
     saved.unshift({

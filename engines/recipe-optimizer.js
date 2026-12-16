@@ -2,6 +2,9 @@
   const common = typeof module === "object" && module.exports
     ? require("./paint-common.js")
     : root.PalettePaintCommon;
+  const screenEstimator = typeof module === "object" && module.exports
+    ? require("./screen-pigment-estimator.js")
+    : root.PaletteScreenPigmentEstimator;
   const engines = typeof module === "object" && module.exports
     ? {
       水彩: require("./watercolor-engine.js").predictWatercolor,
@@ -13,10 +16,10 @@
       丙烯: root.PaletteAcrylicEngine.predictAcrylic,
       油画: root.PaletteOilEngine.predictOil
     };
-  const api = factory(common, engines);
+  const api = factory(common, engines, screenEstimator);
   if (typeof module === "object" && module.exports) module.exports = api;
   else root.PaletteRecipeOptimizer = api;
-})(globalThis, (common, engines) => {
+})(globalThis, (common, engines, screenEstimator) => {
   const STEP = 0.05;
   const MIN_COMPONENTS = 2;
   const MAX_COMPONENTS = 4;
@@ -63,33 +66,51 @@
   }
 
   function optimizeRecipe({ medium, targetLab, pigments = [], conditions = {} } = {}) {
-    const predictor = engines[medium];
-    if (!predictor) return result("INSUFFICIENT_DATA", "未找到该媒介的独立调色引擎", { medium });
+    if (!engines[medium]) return result("INSUFFICIENT_DATA", "未找到该媒介的独立调色引擎", { medium });
     if (!targetLab || !["L", "a", "b"].every(key => Number.isFinite(targetLab[key]))) {
       return result("INSUFFICIENT_DATA", "目标颜色缺少有效的 CIELAB 数据", { medium });
     }
     if (!Array.isArray(pigments) || pigments.length < MIN_COMPONENTS) {
       return result("INSUFFICIENT_DATA", "至少需要两种已选择颜料才能搜索混合配方", { medium });
     }
-    for (const pigment of pigments) {
-      const error = common.validatePigment(pigment, medium);
-      if (error) return result("INSUFFICIENT_DATA", `${pigment.name || pigment.id}：${error}`, { medium });
-    }
-    const wavelengths = pigments[0].opticalData.wavelengths;
-    if (pigments.some(pigment => pigment.opticalData.wavelengths.length !== wavelengths.length ||
-      pigment.opticalData.wavelengths.some((value, index) => value !== wavelengths[index]))) {
-      return result("INSUFFICIENT_DATA", "所选颜料的光谱波长不一致，无法进行组合优化", { medium });
-    }
-    if (!common.reflectanceToLab(wavelengths, wavelengths.map(() => 1))) {
-      return result(
-        "INSUFFICIENT_DATA",
-        "颜料光谱未覆盖 CIE D65 / 2° 标准观察者所需的 380–780 nm 全波段",
-        { medium }
-      );
+    const measuredErrors = pigments.map(pigment => ({
+      pigment,
+      error: common.validatePigment(pigment, medium)
+    })).filter(item => item.error);
+    const useMeasuredModel = measuredErrors.length === 0;
+    const predictor = useMeasuredModel ? engines[medium] : ({
+      水彩: screenEstimator.predictHexMix,
+      丙烯: screenEstimator.predictHexMix,
+      油画: screenEstimator.predictHexMix
+    })[medium];
+    if (!useMeasuredModel) {
+      const invalid = pigments.find(pigment => !/^#[0-9a-f]{6}$/i.test(pigment.color || ""));
+      if (invalid) {
+        const missing = measuredErrors[0];
+        return result(
+          "INSUFFICIENT_DATA",
+          `${invalid.name || invalid.id} 缺少有效 HEX 基础颜色，无法进行估算`,
+          { medium, dataSource: missing?.error || "缺少实测数据和可用的 HEX 基础颜色" }
+        );
+      }
+    } else {
+      const wavelengths = pigments[0].opticalData.wavelengths;
+      if (pigments.some(pigment => pigment.opticalData.wavelengths.length !== wavelengths.length ||
+        pigment.opticalData.wavelengths.some((value, index) => value !== wavelengths[index]))) {
+        return result("INSUFFICIENT_DATA", "所选颜料的光谱波长不一致，无法进行组合优化", { medium });
+      }
+      if (!common.reflectanceToLab(wavelengths, wavelengths.map(() => 1))) {
+        return result(
+          "INSUFFICIENT_DATA",
+          "颜料光谱未覆盖 CIE D65 / 2° 标准观察者所需的 380–780 nm 全波段",
+          { medium }
+        );
+      }
     }
     const candidates = pigments.length <= 10 ? pigments : pigments
       .map(pigment => {
         const prediction = predictor({
+          medium,
           pigments: [pigment],
           ratios: [{ pigmentId: pigment.id, ratio: 1 }],
           conditions
@@ -112,7 +133,7 @@
             pigmentId: pigment.id,
             ratio: slots[index] / totalSlots
           }));
-          const prediction = predictor({ pigments: group, ratios, conditions });
+          const prediction = predictor({ medium, pigments: group, ratios, conditions });
           if (prediction.status !== "ESTIMATED" || !prediction.predictedLab) continue;
           const deltaE00 = common.deltaE2000(targetLab, prediction.predictedLab);
           if (deltaE00 === null) continue;
@@ -138,9 +159,11 @@
     const sum = recipe.reduce((total, item) => total + item.percentage, 0);
     recipe[recipe.length - 1].percentage += 100 - sum;
     // A low model-predicted Delta E is not experimental validation.
-    const status = best.deltaE00 <= ACCURATE_DELTA_E
-      ? "PREDICTED_MATCH"
-      : best.deltaE00 <= APPROXIMATE_DELTA_E ? "APPROXIMATE" : "UNACHIEVABLE";
+    const status = !useMeasuredModel
+      ? "APPROXIMATE"
+      : best.deltaE00 <= ACCURATE_DELTA_E
+        ? "PREDICTED_MATCH"
+        : best.deltaE00 <= APPROXIMATE_DELTA_E ? "APPROXIMATE" : "UNACHIEVABLE";
     const reason = status === "PREDICTED_MATCH"
       ? "模型预测色差较低，但尚无实物验证，不能视为准确配方"
       : status === "APPROXIMATE"
@@ -149,8 +172,8 @@
     return {
       status,
       medium,
-      recipe: status === "UNACHIEVABLE" ? null : recipe,
-      ...(status === "UNACHIEVABLE" ? {} : { bestApproximation: recipe }),
+      recipe: status === "UNACHIEVABLE" && useMeasuredModel ? null : recipe,
+      ...(status === "UNACHIEVABLE" && useMeasuredModel ? {} : { bestApproximation: recipe }),
       predictedLab: best.prediction.predictedLab,
       predictedColor: best.prediction.predictedColor,
       predictedColorGamutClipped: best.prediction.predictedColorGamutClipped,
