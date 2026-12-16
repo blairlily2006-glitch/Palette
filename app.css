@@ -84,10 +84,10 @@ main{position:relative;flex:1;min-height:0;overflow:hidden}
   --home-gap:6px;--medium-height:38px;
   width:100%;height:auto;min-height:100%;padding:0 14px 12px;
   display:grid;align-content:start;
-  grid-template-rows:auto var(--medium-height) minmax(160px,1fr);gap:var(--home-gap);
+  grid-template-rows:max-content var(--medium-height) minmax(160px,1fr);gap:var(--home-gap);
 }
 .home-showcase{
-  width:100%;height:auto;min-height:0;aspect-ratio:3 / 4;align-self:start;
+  width:100%;height:auto;min-height:0;aspect-ratio:4 / 5;align-self:start;
   position:relative;overflow:hidden;isolation:isolate;
   margin:0 auto;border:1px solid rgba(204,225,232,.8);
   border-radius:28px;background:var(--canvas);box-shadow:var(--shadow);
