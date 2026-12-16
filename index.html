@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#EEF9FF">
   <link rel="icon" type="image/png" href="assets/palette-mascot.png">
-  <link rel="stylesheet" href="app.css?v=20261216-home-balance-3">
+  <link rel="stylesheet" href="app.css?v=20261216-home-balance-9">
   <title>Palette</title>
 </head>
 <body>
@@ -370,11 +370,10 @@
     });
     if(recipeResult.status==="INSUFFICIENT_DATA"||recipeResult.status==="UNACHIEVABLE"){
       status.hidden=false;status.classList.add(recipeResult.status==="UNACHIEVABLE"?"is-warning":"is-error");
-      const delta=Number.isFinite(recipeResult.deltaE00)?` · 预测 ΔE00 ${recipeResult.deltaE00.toFixed(1)}`:"";
-      const suggestion=recipeResult.suggestion?` ${recipeResult.suggestion}`:"";
-      const source=recipeResult.dataSource?` · ${recipeResult.dataSource}`:"";
-      status.textContent=`${recipeResult.reason}${delta}${suggestion}`;
-      status.title=recipeResult.dataSource||recipeResult.reason;
+      status.textContent=recipeResult.status==="INSUFFICIENT_DATA"
+        ?"当前颜料数据不足，暂时无法可靠估算。"
+        :"当前选择的颜料无法准确调出目标色。";
+      status.title=recipeResult.reason||recipeResult.dataSource||status.textContent;
       return;
     }
     recipe=recipeResult.recipe.map(item=>({
@@ -412,8 +411,8 @@
     return{x:(clientX-rect.left)/rect.width,y:(clientY-rect.top)/rect.height};
   }
   function distanceBetween(a,b){return Math.hypot(a.x-b.x,a.y-b.y)}
-  function placeReadout(x,y){
-    const panel=$("#photoPanel"),readout=$("#sampleReadout"),rect=panel.getBoundingClientRect();
+  function placeReadout(x,y,rect){
+    const readout=$("#sampleReadout");
     const left=x>.66?Math.max(8,x*rect.width-130):Math.min(rect.width-132,x*rect.width+18);
     const top=Math.max(8,Math.min(rect.height-82,y*rect.height-28));
     readout.style.left=`${left}px`;readout.style.top=`${top}px`;
@@ -435,21 +434,30 @@
     if(!samplingContext)throw new Error("Canvas 2D context unavailable");
     samplingContext.imageSmoothingEnabled=false;
   }
-  function sampleAt(x,y,{render=true}={}){
-    try{
-      if(!samplingCanvas||!samplingContext)throw new Error("Sampling canvas unavailable");
-      const image=$("#photo"),bounds=$("#photoPanel").getBoundingClientRect();
-      const scale=Math.min(bounds.width/image.naturalWidth,bounds.height/image.naturalHeight);
-      const offsetX=(bounds.width-image.naturalWidth*scale)/2,offsetY=(bounds.height-image.naturalHeight*scale)/2;
-      const imagePoint=PalettePhotoSampling.mapViewportPointToContainImage(x,y,photoTransform,{
+  function getSamplingGeometry(bounds){
+    const image=$("#photo");
+    const scale=Math.min(bounds.width/image.naturalWidth,bounds.height/image.naturalHeight);
+    const offsetX=(bounds.width-image.naturalWidth*scale)/2;
+    const offsetY=(bounds.height-image.naturalHeight*scale)/2;
+    return{
+      bounds,scale,
+      imageBox:{
         left:offsetX/bounds.width,top:offsetY/bounds.height,
         width:image.naturalWidth*scale/bounds.width,height:image.naturalHeight*scale/bounds.height
-      });
+      }
+    };
+  }
+  function sampleAt(x,y,{render=true,geometry=null}={}){
+    try{
+      if(!samplingCanvas||!samplingContext)throw new Error("Sampling canvas unavailable");
+      const image=$("#photo"),samplingGeometry=geometry||getSamplingGeometry($("#photoPanel").getBoundingClientRect());
+      const {bounds,scale}=samplingGeometry;
+      const imagePoint=PalettePhotoSampling.mapViewportPointToContainImage(x,y,photoTransform,samplingGeometry.imageBox);
       if(!imagePoint)return false;
       state.sample={x,y};
       const marker=$("#sampleMarker");
-      marker.style.left=`${x*$("#photoPanel").clientWidth}px`;marker.style.top=`${y*$("#photoPanel").clientHeight}px`;
-      placeReadout(x,y);
+      marker.style.left=`${x*bounds.width}px`;marker.style.top=`${y*bounds.height}px`;
+      placeReadout(x,y,bounds);
       const px=Math.max(0,Math.min(image.naturalWidth-1,Math.floor(imagePoint.x*image.naturalWidth)));
       const py=Math.max(0,Math.min(image.naturalHeight-1,Math.floor(imagePoint.y*image.naturalHeight)));
       const radius=Math.max(3,Math.min(96,Math.ceil(4/(scale*photoTransform.zoom))));
@@ -494,14 +502,19 @@
     $("#photoPlaceholder").hidden=false;
     image.src=state.photoUrl;event.target.value="";
   };
-  let samplingPointer=null,samplingFrame=0,pendingSample=null;
+  let samplingPointer=null,samplingFrame=0,pendingSample=null,samplingGeometry=null;
+  const flushPendingSample=()=>{
+    samplingFrame=0;
+    if(samplingPointer!==null&&pendingSample)sampleAt(pendingSample.x,pendingSample.y,{render:false,geometry:samplingGeometry});
+    pendingSample=null;
+  };
   $("#photoPanel").onpointerdown=event=>{
     if(event.target.closest("button,.sample-readout")||!state.photoUrl||event.button!==0)return;
     photoPointers.set(event.pointerId,{x:event.clientX,y:event.clientY});
     event.currentTarget.classList.add("is-interacting");
     event.currentTarget.setPointerCapture(event.pointerId);
     if(photoPointers.size===2){
-      samplingPointer=null;pendingSample=null;
+      samplingPointer=null;pendingSample=null;samplingGeometry=null;
       if(samplingFrame){cancelAnimationFrame(samplingFrame);samplingFrame=0}
       const points=[...photoPointers.values()],rect=event.currentTarget.getBoundingClientRect();
       const center=photoPoint((points[0].x+points[1].x)/2,(points[0].y+points[1].y)/2,rect);
@@ -512,7 +525,8 @@
     if(photoPointers.size>2){samplingPointer=null;event.preventDefault();return}
     samplingPointer=event.pointerId;
     const rect=event.currentTarget.getBoundingClientRect(),{x,y}=photoPoint(event.clientX,event.clientY,rect);
-    sampleAt(Math.max(0,Math.min(1,x)),Math.max(0,Math.min(1,y)),{render:false});
+    samplingGeometry=getSamplingGeometry(rect);
+    sampleAt(Math.max(0,Math.min(1,x)),Math.max(0,Math.min(1,y)),{render:false,geometry:samplingGeometry});
   };
   $("#photoPanel").onpointermove=event=>{
     if(!photoPointers.has(event.pointerId))return;
@@ -528,14 +542,11 @@
       return;
     }
     if(samplingPointer!==event.pointerId||!state.photoUrl)return;
-    const rect=event.currentTarget.getBoundingClientRect();
-    const latest=event.getCoalescedEvents?.().at(-1)||event;
+    const rect=samplingGeometry?.bounds||event.currentTarget.getBoundingClientRect();
+    const coalesced=event.getCoalescedEvents?.();
+    const latest=coalesced?.[coalesced.length-1]||event;
     pendingSample={x:Math.max(0,Math.min(1,(latest.clientX-rect.left)/rect.width)),y:Math.max(0,Math.min(1,(latest.clientY-rect.top)/rect.height))};
-    if(!samplingFrame)samplingFrame=requestAnimationFrame(()=>{
-      samplingFrame=0;
-      if(samplingPointer!==null&&pendingSample)sampleAt(pendingSample.x,pendingSample.y,{render:false});
-      pendingSample=null;
-    });
+    if(!samplingFrame)samplingFrame=requestAnimationFrame(flushPendingSample);
   };
   const finishSampling=event=>{
     const wasPinching=Boolean(pinchGesture)||photoPointers.size>1;
@@ -544,6 +555,14 @@
     if(photoPointers.size===0)$("#photoPanel").classList.remove("is-interacting");
     if(wasPinching){
       pinchGesture=null;samplingPointer=null;pendingSample=null;
+      if(samplingFrame){cancelAnimationFrame(samplingFrame);samplingFrame=0}
+      if(photoPointers.size===1&&event.type==="pointerup"){
+        const [pointerId,point]=photoPointers.entries().next().value;
+        samplingPointer=pointerId;
+        samplingGeometry=getSamplingGeometry(event.currentTarget.getBoundingClientRect());
+        const normalized=photoPoint(point.x,point.y,samplingGeometry.bounds);
+        sampleAt(Math.max(0,Math.min(1,normalized.x)),Math.max(0,Math.min(1,normalized.y)),{render:false,geometry:samplingGeometry});
+      }else samplingGeometry=null;
       return;
     }
     if(samplingPointer!==event.pointerId)return;
@@ -551,17 +570,17 @@
     if(state.photoUrl&&event.type==="pointerup"){
       const rect=event.currentTarget.getBoundingClientRect();
       const point=photoPoint(event.clientX,event.clientY,rect);
-      sampleAt(Math.max(0,Math.min(1,point.x)),Math.max(0,Math.min(1,point.y)),{render:false});
+      sampleAt(Math.max(0,Math.min(1,point.x)),Math.max(0,Math.min(1,point.y)),{render:false,geometry:samplingGeometry});
       renderRecipe();
     }else if(state.photoUrl&&pendingSample){
-      sampleAt(pendingSample.x,pendingSample.y,{render:false});
+      flushPendingSample();
       renderRecipe();
     }else if(state.photoUrl&&lastPoint){
-      const rect=event.currentTarget.getBoundingClientRect();
+      const rect=samplingGeometry?.bounds||event.currentTarget.getBoundingClientRect();
       const point=photoPoint(lastPoint.x,lastPoint.y,rect);
-      if(sampleAt(Math.max(0,Math.min(1,point.x)),Math.max(0,Math.min(1,point.y)),{render:false}))renderRecipe();
+      if(sampleAt(Math.max(0,Math.min(1,point.x)),Math.max(0,Math.min(1,point.y)),{render:false,geometry:samplingGeometry}))renderRecipe();
     }
-    pendingSample=null;samplingPointer=null;
+    pendingSample=null;samplingPointer=null;samplingGeometry=null;
   };
   $("#photoPanel").onpointerup=finishSampling;
   $("#photoPanel").onpointercancel=finishSampling;
@@ -575,7 +594,7 @@
     samplingCanvas=null;samplingContext=null;
     state.photoUrl="";$("#photo").removeAttribute("src");$("#photoPanel").classList.remove("has-image");$("#photoPlaceholder").hidden=false;
     setPhotoZoom(1);
-    photoPointers.clear();pinchGesture=null;
+    photoPointers.clear();pinchGesture=null;samplingGeometry=null;
     ["--bg-top","--bg-bottom","--panel","--switch-bg","--switch-active","--action-surface","--action-edge","--ink"].forEach(property=>document.documentElement.style.removeProperty(property));
     document.querySelector('meta[name="theme-color"]').content="#EEF9FF";updateTarget("#B9D6B6");
   };

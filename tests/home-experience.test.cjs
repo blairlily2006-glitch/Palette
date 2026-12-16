@@ -28,12 +28,12 @@ test("home recipe and in-flow navigation remain reachable without overlap", () =
   assert.match(css, /\.view\.active#view-home\s*\{[^}]*overflow-y:\s*auto/s);
   const homeStyles = css.match(/\.home\s*\{([^}]*)\}/)?.[1] ?? "";
   assert.match(homeStyles, /height:\s*100%/);
-  assert.match(homeStyles, /grid-template-rows:\s*minmax\(220px,min\(42dvh,370px\)\)\s+38px\s+minmax\(170px,1fr\)/);
+  assert.match(homeStyles, /grid-template-rows:\s*minmax\(220px,min\(53cqh,470px\)\)\s+38px\s+minmax\(160px,auto\)/);
   assert.match(homeStyles, /padding:\s*0 14px 12px/);
   assert.match(css, /\.bottom-nav\s*\{[^}]*position:\s*relative[^}]*flex:\s*none[^}]*var\(--safe-bottom\)/s);
   assert.match(html, /<\/main>\s*<nav class="bottom-nav"/);
-  assert.match(css, /@media\(max-width:480px\)\s*\{[\s\S]*?\.home\{grid-template-rows:minmax\(205px,min\(42dvh,350px\)\) 36px minmax\(165px,1fr\)/);
-  assert.match(css, /@media\(max-width:370px\) and \(max-height:760px\)\s*\{[\s\S]*?\.home\{grid-template-rows:minmax\(200px,min\(40dvh,320px\)\) 36px minmax\(160px,1fr\)/);
+  assert.match(css, /@container\(max-height:760px\)\s*\{[\s\S]*?\.home\{grid-template-rows:minmax\(200px,min\(46cqh,370px\)\) 36px minmax\(150px,auto\)/);
+  assert.match(css, /@container\(max-width:370px\) and \(max-height:760px\)\s*\{[\s\S]*?\.home\{grid-template-rows:minmax\(190px,min\(44cqh,340px\)\) 36px minmax\(145px,auto\)/);
 });
 
 test("recipe is a four-item two-by-two grid and has no photo palette overlay", () => {
@@ -123,7 +123,7 @@ test("splash is shown on launch and remains visible for about 1.5 seconds", () =
 });
 
 test("recipe content fits a compact panel and remains vertically centered", () => {
-  assert.match(css, /\.recipe-box\s*\{[^}]*min-height:\s*92px/s);
+  assert.match(css, /\.recipe-box\s*\{[^}]*min-height:\s*82px/s);
   assert.match(css, /\.recipe-box\s*\{[^}]*align-content:\s*center/s);
   assert.match(css, /\.recipe-row\s*\{[^}]*align-self:\s*center/s);
 });
@@ -181,8 +181,8 @@ test("brand, mascot asset, and Chinese line-breaking rule are preserved", () => 
 });
 
 test("photo canvas preserves the source photo proportions and prototype colors", () => {
-  assert.match(css, /\.home\s*\{[^}]*grid-template-rows:\s*minmax\(220px,min\(42dvh,370px\)\)\s+38px\s+minmax\(170px,1fr\)/s);
-  assert.match(css, /\.home-showcase\s*\{[^}]*max-height:\s*min\(42dvh,370px\)/s);
+  assert.match(css, /\.home\s*\{[^}]*grid-template-rows:\s*minmax\(220px,min\(53cqh,470px\)\)\s+38px\s+minmax\(160px,auto\)/s);
+  assert.match(css, /\.home-showcase\s*\{[^}]*max-height:\s*min\(53cqh,470px\)/s);
   assert.match(css, /\.photo-panel img\s*\{[^}]*object-fit:\s*contain/s);
   assert.match(html, /mapViewportPointToContainImage\(x,y,photoTransform/);
   assert.match(css, /#fffcfb/i);
@@ -191,11 +191,11 @@ test("photo canvas preserves the source photo proportions and prototype colors",
 });
 
 test("sampling avoids recipe optimization during pointer movement and pinch start", () => {
-  assert.match(html, /sampleAt\(pendingSample\.x,pendingSample\.y,\{render:false\}\)/);
-  assert.match(html, /sampleAt\(Math\.max\(0,Math\.min\(1,point\.x\)\),Math\.max\(0,Math\.min\(1,point\.y\)\),\{render:false\}\);\s*renderRecipe\(\)/);
+  assert.match(html, /sampleAt\(pendingSample\.x,pendingSample\.y,\{render:false,geometry:samplingGeometry\}\)/);
+  assert.match(html, /samplingGeometry=getSamplingGeometry\(rect\);\s*sampleAt\(Math\.max\(0,Math\.min\(1,x\)\),Math\.max\(0,Math\.min\(1,y\)\),\{render:false,geometry:samplingGeometry\}\)/);
   assert.doesNotMatch(html, /photoPointers\.size===2\)\{[\s\S]{0,140}renderRecipe\(\)/);
-  assert.match(html, /if\(wasPinching\)\{[\s\S]{0,140}return;/);
-  assert.match(html, /getCoalescedEvents\?\.\(\)\.at\(-1\)\|\|event/);
+  assert.match(html, /if\(wasPinching\)\{[\s\S]{0,700}return;/);
+  assert.match(html, /const coalesced=event\.getCoalescedEvents\?\.\(\);[\s\S]*?coalesced\?\.\[coalesced\.length-1\]\|\|event/);
   assert.doesNotMatch(html, /suppressPhotoClick/);
   assert.match(html, /if\(!state\.photoUrl\)\{\$\("#fileInput"\)\.click\(\);return\}\s*\};/);
 });
